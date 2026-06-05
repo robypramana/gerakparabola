@@ -1,0 +1,1648 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,minimum-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<title>Lab Virtual – Gerak Parabola | Ruang Murid</title>
+<link rel="stylesheet" href="assets/fonts/fonts.css">
+<script src="assets/js/xlsx-mini.js"></script>
+<script src="assets/js/jspdf-mini.js"></script>
+<style>
+:root{
+  --bg:#f0fdf4;--surf:#fff;--surf2:#f0fdf4;
+  --border:#bbf7d0;--border2:#4ade80;
+  --acc:#15803d;--acc2:#16a34a;--acc3:#166534;
+  --text:#052e16;--text2:#166534;--text3:#4b7a5e;
+  --orange:#ea580c;--red:#dc2626;
+  --sky:#0284c7;
+  --h:56px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+/* TEORI TABS */
+.teori-tab{background:var(--surf2);border:1.5px solid var(--border);border-radius:8px;padding:6px 14px;font-family:'Space Grotesk',sans-serif;font-size:14px;font-weight:700;color:var(--text2);cursor:pointer;transition:all .18s;white-space:nowrap;}
+.teori-tab:hover{border-color:var(--acc2);color:var(--acc);}
+.teori-tab.active{background:linear-gradient(135deg,#15803d,#16a34a);color:#fff;border-color:#15803d;box-shadow:0 2px 8px rgba(21,128,61,.3);}
+.teori-panel{display:none!important;}
+.teori-panel.active{display:grid!important;}
+/* TUJUAN TABS */
+.tujuan-tab{background:var(--surf2);border:1.5px solid var(--border);border-radius:8px;padding:8px 20px;font-family:'Space Grotesk',sans-serif;font-size:15px;font-weight:700;color:var(--text2);cursor:pointer;transition:all .18s;white-space:nowrap;display:flex;align-items:center;gap:7px;}
+.tujuan-tab:hover{border-color:var(--acc2);color:var(--acc);background:#dcfce7;}
+.tujuan-tab.active{background:linear-gradient(135deg,#15803d,#16a34a);color:#fff;border-color:#15803d;box-shadow:0 2px 8px rgba(21,128,61,.3);}
+.tujuan-panel{display:none;}
+.tujuan-panel.active{display:flex;flex-direction:column;flex:1;min-height:0;}
+/* TUJUAN PEMBELAJARAN */
+.tp-item{display:flex;gap:10px;align-items:flex-start;background:var(--surf2);border:1px solid var(--border);border-radius:8px;padding:7px 10px;}
+.tp-num{min-width:26px;height:26px;border-radius:50%;background:rgba(21,128,61,.15);border:1.5px solid rgba(21,128,61,.3);display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700;color:var(--acc);flex-shrink:0;}
+.tp-text{font-size:17px;color:var(--text2);line-height:1.65;}
+.tp-text strong{color:var(--acc3);}
+.tp-item-y{background:#fefce8;border-color:#fde68a;}
+.tp-num-y{background:rgba(234,88,12,.1);border-color:rgba(234,88,12,.25);color:#9a3412;}
+/* ── 16:9 FULLSCREEN SCALING ── */
+html{width:100%;height:100%;overflow:hidden;background:#0a0f0a;}
+body{
+  width:100%;height:100%;
+  overflow:hidden;
+  margin:0;padding:0;
+  background:#0a0f0a;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-family:'Nunito',sans-serif;
+  color:var(--text);
+}
+/* Stage: fixed 1600×900 scaled to fit screen */
+#stage{
+  position:relative;
+  width:1600px;
+  height:900px;
+  transform-origin:top left;
+  overflow:hidden;
+  background:var(--bg);
+  display:flex;
+  flex-direction:column;
+}
+#stage::before{content:'';position:absolute;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(ellipse 70% 50% at 5% 0%,rgba(21,128,61,.09) 0%,transparent 65%),
+    radial-gradient(ellipse 50% 60% at 95% 100%,rgba(2,132,199,.07) 0%,transparent 60%),
+    repeating-linear-gradient(0deg,transparent,transparent 39px,rgba(74,222,128,.05) 40px),
+    repeating-linear-gradient(90deg,transparent,transparent 39px,rgba(74,222,128,.05) 40px);}
+
+/* LOADING */
+#loadScreen{position:absolute;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:linear-gradient(145deg,#052e16,#15803d 55%,#16a34a);transition:opacity .6s ease;}
+#loadScreen.hide{opacity:0;pointer-events:none;}
+.load-brand{display:flex;align-items:center;gap:10px;margin-bottom:14px;}
+.load-brand img{width:52px;height:52px;object-fit:contain;border-radius:10px;background:#fff;padding:4px;box-shadow:0 4px 12px rgba(0,0,0,.25);}
+.load-brand span{font-family:'Space Grotesk',sans-serif;font-size:22px;font-weight:800;color:#fff;letter-spacing:.04em;}
+.load-logo{width:80px;border-radius:14px;margin-bottom:8px;box-shadow:0 8px 28px rgba(0,0,0,.35);}
+.load-title{font-family:'Space Grotesk',sans-serif;font-size:28px;font-weight:800;color:#fff;margin-bottom:4px;text-align:center;}
+.load-sub{font-family:'JetBrains Mono',monospace;font-size:12px;color:#bbf7d0;letter-spacing:.18em;text-transform:uppercase;margin-bottom:28px;text-align:center;}
+.load-bar-wrap{width:340px;height:7px;background:rgba(255,255,255,.15);border-radius:7px;overflow:hidden;margin-bottom:8px;}
+.load-bar{height:100%;width:0%;background:linear-gradient(90deg,#4ade80,#bbf7d0,#16a34a);border-radius:7px;transition:width .1s linear;}
+.load-pct{font-family:'JetBrains Mono',monospace;font-size:14px;color:#fff;font-weight:700;margin-bottom:8px;text-align:center;}
+.load-status{font-size:12px;color:#bbf7d0;margin-bottom:28px;min-height:18px;text-align:center;}
+#btnStart{display:none;padding:12px 34px;background:linear-gradient(135deg,#15803d,#16a34a);color:#fff;border:none;border-radius:12px;
+  font-family:'Space Grotesk',sans-serif;font-size:16px;font-weight:700;cursor:pointer;
+  box-shadow:0 4px 20px rgba(21,128,61,.55);animation:pop .4s cubic-bezier(.34,1.56,.64,1);transition:transform .18s,box-shadow .18s;}
+#btnStart:hover{transform:translateY(-2px) scale(1.04);box-shadow:0 10px 30px rgba(21,128,61,.65);}
+@keyframes pop{from{opacity:0;transform:scale(.7);}to{opacity:1;transform:scale(1);}}
+/* HEADER */
+header{position:relative;z-index:10;height:var(--h);flex-shrink:0;
+  background:linear-gradient(135deg,#052e16,#15803d);border-bottom:1px solid rgba(255,255,255,.14);
+  display:flex;align-items:center;padding:0 14px;gap:10px;box-shadow:0 2px 12px rgba(5,46,22,.5);}
+.logo{display:flex;align-items:center;gap:8px;flex-shrink:0;}
+.logo-icon{width:34px;height:34px;border-radius:8px;background:#fff;padding:2px;box-shadow:0 2px 8px rgba(0,0,0,.18);overflow:hidden;display:flex;align-items:center;justify-content:center;}
+.logo-icon img{width:100%;height:100%;object-fit:contain;}
+.logo-text{font-family:'Space Grotesk',sans-serif;font-size:22px;font-weight:800;color:#fff;line-height:1.1;}
+.logo-sub-text{font-size:11px;color:rgba(255,255,255,.7);letter-spacing:.04em;}
+.rm-badge{display:flex;align-items:center;gap:5px;margin-left:4px;padding:3px 9px;border-radius:20px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.18);}
+.rm-badge img{width:20px;height:20px;object-fit:contain;border-radius:3px;}
+.rm-badge span{font-family:'Space Grotesk',sans-serif;font-size:11px;font-weight:700;color:#bbf7d0;}
+nav{display:flex;gap:2px;flex:1;overflow:visible;justify-content:flex-end;}
+nav::-webkit-scrollbar{display:none;}
+.nb{position:relative;background:none;border:none;color:rgba(255,255,255,.7);cursor:pointer;font-family:'Nunito',sans-serif;font-size:12.5px;font-weight:700;padding:0 11px;height:var(--h);white-space:nowrap;transition:color .2s;}
+.nb::after{content:'';position:absolute;bottom:0;left:8px;right:8px;height:3px;background:#4ade80;transform:scaleX(0);transition:transform .2s;border-radius:3px 3px 0 0;}
+.nb:hover{color:#fff;}
+.nb.active{color:#fff;}
+.nb.active::after{transform:scaleX(1);}
+#menuToggle{display:none!important;}
+/* Mobile media query removed — 16:9 scaling handles all screen sizes */
+/* APP */
+#app{position:relative;z-index:1;flex:1;overflow:hidden;display:flex;flex-direction:column;min-height:0;}
+.page{display:none;flex:1;overflow:hidden;}
+.page.active{display:flex;flex-direction:column;}
+@keyframes fu{from{opacity:0;transform:translateY(7px);}to{opacity:1;transform:translateY(0);}}
+.page.active{animation:fu .22s ease;}
+.scroll{flex:1;overflow-y:auto;padding:10px 14px 14px;}
+.scroll::-webkit-scrollbar{width:4px;}
+.scroll::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px;}
+/* CARDS */
+.hero{background:linear-gradient(135deg,#052e16,#15803d);border-radius:10px;padding:10px 16px;margin-bottom:8px;
+  display:flex;align-items:center;gap:20px;position:relative;overflow:hidden;flex-shrink:0;box-shadow:0 4px 20px rgba(21,128,61,.28);}
+.hero::after{content:'🚀';position:absolute;right:12px;top:-8px;font-size:64px;opacity:.13;pointer-events:none;}
+.h-label{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.15em;color:#bbf7d0;text-transform:uppercase;margin-bottom:2px;}
+.h-title{font-family:'Space Grotesk',sans-serif;font-size:17px;font-weight:800;color:#fff;line-height:1.2;}
+.h-title span{color:#bbf7d0;}
+.h-desc{font-size:13px;color:#bbf7d0;line-height:1.5;max-width:500px;}
+.card{background:var(--surf);border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:7px;transition:border-color .2s,box-shadow .2s;box-shadow:0 1px 4px rgba(5,46,22,.07);}
+.card:hover{border-color:var(--border2);box-shadow:0 4px 12px rgba(5,46,22,.1);}
+.ch{display:flex;align-items:center;gap:7px;margin-bottom:8px;}
+.ci{width:26px;height:26px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;}
+.ci.b{background:rgba(21,128,61,.12);}
+.ci.y{background:rgba(234,88,12,.12);}
+.ci.g{background:rgba(22,163,74,.1);}
+.ci.r{background:rgba(220,38,38,.1);}
+.ci.p{background:rgba(147,51,234,.1);}
+.ci.w{background:rgba(2,132,199,.12);}
+.ct{font-family:'Space Grotesk',sans-serif;font-size:18px;font-weight:700;color:var(--acc3);}
+.card p{font-size:17px;line-height:1.7;color:var(--text2);margin-bottom:6px;}
+.card p:last-child{margin-bottom:0;}
+.card h4{font-size:13px;font-weight:700;color:var(--acc);letter-spacing:.08em;text-transform:uppercase;margin:10px 0 5px;}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:7px;}
+.three-col{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;}
+.formula-box{font-family:'JetBrains Mono',monospace;font-size:17px;background:#dcfce7;border-left:4px solid var(--acc);padding:8px 14px;border-radius:0 7px 7px 0;color:var(--acc3);margin:6px 0;font-weight:700;}
+.olist{list-style:none;}
+.olist li{display:flex;align-items:flex-start;gap:7px;font-size:17px;color:var(--text2);line-height:1.65;padding:4px 0;border-bottom:1px solid var(--border);}
+.olist li:last-child{border-bottom:none;}
+.olist li::before{content:'›';color:var(--acc);font-weight:800;font-size:16px;margin-top:-1px;}
+.steps{display:flex;flex-direction:column;gap:5px;}
+.step{display:flex;gap:10px;align-items:flex-start;background:var(--surf2);border:1px solid var(--border);border-radius:8px;padding:7px 10px;transition:border-color .17s;}
+.step:hover{border-color:var(--acc2);background:#dcfce7;}
+.snum{min-width:22px;height:22px;border-radius:50%;background:rgba(21,128,61,.12);border:1px solid rgba(21,128,61,.25);display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--acc);flex-shrink:0;}
+.step p{font-size:17px;color:var(--text2);line-height:1.6;margin:0;}
+.notebox{background:#fefce8;border:1px solid #fde047;border-radius:8px;padding:8px 12px;margin-top:7px;}
+.notebox .nt{font-size:11px;font-weight:700;color:#b45309;letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px;}
+.notebox p{font-size:15px;color:#713f12;line-height:1.6;margin:0;}
+.chips{display:flex;gap:5px;margin:6px 0;flex-wrap:wrap;}
+.chip{border-radius:6px;padding:4px 11px;font-size:13px;font-weight:600;}
+.chip-t{background:rgba(21,128,61,.08);border:1px solid rgba(21,128,61,.2);color:var(--acc3);}
+.chip-g{background:rgba(22,163,74,.08);border:1px solid rgba(22,163,74,.2);color:#166534;}
+.chip-r{background:rgba(220,38,38,.08);border:1px solid rgba(220,38,38,.2);color:#991b1b;}
+.chip-w{background:rgba(2,132,199,.1);border:1px solid rgba(2,132,199,.25);color:#075985;}
+/* DRAG */
+.drag-card{background:#fff;border:1.5px solid var(--border);border-radius:10px;padding:10px 8px;text-align:center;cursor:grab;transition:transform .15s,box-shadow .15s,border-color .15s,opacity .2s;user-select:none;position:relative;min-height:80px;touch-action:none;}
+.drag-card:hover{transform:translateY(-2px);box-shadow:0 4px 14px rgba(5,46,22,.12);border-color:var(--border2);}
+.drag-card:active{cursor:grabbing;transform:scale(.96);}
+.drag-card.alat{background:#dcfce7;border-color:#86efac;}
+.drag-card.bahan{background:#dbeafe;border-color:#93c5fd;}
+.drag-card.dragging{opacity:.3;transform:scale(.95);filter:grayscale(.5);}
+.drag-card.placed{opacity:.45;cursor:not-allowed;filter:grayscale(.4);}
+.drag-icon{height:40px;display:flex;align-items:center;justify-content:center;margin-bottom:4px;font-size:30px;}
+.drag-name{font-size:10.5px;font-weight:700;color:var(--text);line-height:1.3;margin-bottom:2px;}
+.drag-sub{font-size:9px;color:var(--text3);}
+.drag-card.touch-grabbing{transform:scale(1.06);box-shadow:0 8px 24px rgba(21,128,61,.22);border-color:var(--acc2);z-index:10;}
+.drop-zone{border:2px dashed var(--border2);border-radius:9px;padding:8px;display:flex;flex-wrap:wrap;gap:7px;align-content:flex-start;transition:background .2s,border-color .2s;position:relative;}
+.drop-zone.drag-over{background:rgba(21,128,61,.06);border-color:var(--acc2);}
+.drop-hint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:11.5px;color:var(--text3);pointer-events:none;font-style:italic;}
+/* CTRL PANEL & SIM */
+.ctrl-panel{background:var(--surf);border:1px solid var(--border);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:5px;overflow-y:hidden;box-shadow:0 1px 4px rgba(5,46,22,.07);}
+.ctrl-panel h3{font-family:'Space Grotesk',sans-serif;font-size:13px;font-weight:700;color:var(--acc3);margin-bottom:2px;}
+.cg label{display:block;font-size:10.5px;font-weight:700;color:var(--text3);letter-spacing:.08em;text-transform:uppercase;margin-bottom:2px;}#page-simulasi .cg label{color:#4b7a6a;letter-spacing:.1em;}
+.canvas-wrap{background:#0b1f0b;border:1px solid var(--border);border-radius:10px;flex:1;min-height:0;position:relative;overflow:hidden;}
+#simCanvas{display:block;width:100%;height:100%;}
+.statsrow{display:flex;gap:6px;flex-shrink:0;}
+.sbox{flex:1;background:rgba(255,255,255,.04);border:none;border-right:1px solid rgba(74,222,128,.1);border-radius:0;padding:6px 8px;text-align:center;}
+.sbox:last-child{border-right:none;}
+.sv{font-family:'JetBrains Mono',monospace;font-size:20px;font-weight:800;color:#4ade80;display:block;}
+.sl{font-size:11px;font-weight:700;color:#4b6b5a;text-transform:uppercase;letter-spacing:.07em;}
+.select-ctrl{width:100%;background:#fff;border:1px solid var(--border);border-radius:6px;color:var(--text);padding:6px 24px 6px 9px;font-family:'Nunito',sans-serif;font-size:13px;outline:none;cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath fill='%2315803d' d='M5 7L0 2h10z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 7px center;transition:border-color .17s;}
+.select-ctrl:focus{border-color:var(--acc);}
+.btn{width:100%;border:none;border-radius:7px;padding:6px 8px;font-family:'Nunito',sans-serif;font-size:13px;font-weight:700;cursor:pointer;transition:all .17s;display:flex;align-items:center;justify-content:center;gap:5px;}
+.btn-fire{background:linear-gradient(135deg,#ea580c,#c2410c);color:#fff;box-shadow:0 2px 8px rgba(234,88,12,.3);}
+.btn-fire:hover{transform:translateY(-1px);box-shadow:0 4px 14px rgba(234,88,12,.45);}
+.btn-fire:disabled{opacity:.5;transform:none;cursor:not-allowed;}
+.btn-green{background:linear-gradient(135deg,#15803d,#16a34a);color:#fff;box-shadow:0 2px 8px rgba(21,128,61,.3);}
+.btn-green:hover{transform:translateY(-1px);}
+.btn-stop{background:#fef3c7;border:1px solid #fcd34d;color:#92400e;}
+.btn-stop:hover{background:#fde68a;}
+.btn-grey{background:var(--surf2);border:1px solid var(--border);color:var(--text2);}
+.btn-grey:hover{border-color:var(--acc);color:var(--acc);background:#dcfce7;}
+.btn-sound-on{background:linear-gradient(135deg,#15803d,#16a34a);color:#fff;}
+.btn-sound-off{background:var(--surf2);border:1px solid var(--border);color:var(--text3);}
+/* toggle switch */
+.toggle-row{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:2px 0;}
+.toggle-label{font-size:11.5px;font-weight:700;color:var(--text2);}#page-simulasi .toggle-label{color:#a3c4bc;}
+.toggle{position:relative;width:36px;height:20px;flex-shrink:0;}
+.toggle input{opacity:0;width:0;height:0;}
+.toggle-slider{position:absolute;inset:0;background:#d1d5db;border-radius:10px;cursor:pointer;transition:.25s;}
+.toggle-slider::before{content:'';position:absolute;width:14px;height:14px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.25s;box-shadow:0 1px 3px rgba(0,0,0,.2);}
+.toggle input:checked+.toggle-slider{background:var(--acc);}
+.toggle input:checked+.toggle-slider::before{transform:translateX(16px);}
+input[type="range"]{width:100%;height:5px;background:#bbf7d0;border-radius:6px;appearance:none;outline:none;cursor:pointer;}
+input[type="range"]::-webkit-slider-thumb{appearance:none;width:14px;height:14px;background:var(--acc);cursor:pointer;border-radius:50%;border:2px solid white;box-shadow:0 1px 3px rgba(0,0,0,.2);}
+/* DISKUSI */
+.disc-area{width:100%;border:1px solid var(--border);border-radius:7px;padding:10px 12px;font-family:'Nunito',sans-serif;font-size:16px;color:var(--text);background:var(--surf2);resize:vertical;outline:none;transition:border-color .17s;line-height:1.6;margin-top:6px;}
+.disc-area:focus{border-color:var(--acc);}
+/* QUIZ */
+.quiz-nav-header{display:flex;align-items:center;justify-content:space-between;padding:8px 16px;background:linear-gradient(135deg,#052e16,#15803d);border-radius:12px;margin-bottom:10px;flex-shrink:0;box-shadow:0 3px 14px rgba(5,46,22,.2);}
+.qprog{display:flex;gap:5px;flex-wrap:wrap;}
+.qprog-dot{width:36px;height:36px;border-radius:8px;border:2px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);font-size:13px;font-weight:700;color:rgba(255,255,255,.6);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .17s;}
+.qprog-dot:hover{background:rgba(255,255,255,.18);color:#fff;}
+.qprog-dot.answered{border-color:#4ade80;color:#bbf7d0;background:rgba(74,222,128,.15);}
+.qprog-dot.current{background:#4ade80;color:#052e16;border-color:#4ade80;}
+.q-card{background:var(--surf);border:1px solid var(--border);border-radius:14px;padding:18px 26px;flex:1;display:flex;flex-direction:column;box-shadow:0 2px 12px rgba(5,46,22,.09);overflow:hidden;}
+.qnum{font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--acc);letter-spacing:.1em;margin-bottom:5px;font-weight:700;}
+.qtype-badge{display:inline-block;font-size:12px;font-weight:800;padding:3px 11px;border-radius:6px;margin-bottom:8px;letter-spacing:.06em;}
+.badge-mc{background:#dcfce7;border:1.5px solid #86efac;color:#166534;}
+.badge-tf{background:#dbeafe;border:1.5px solid #93c5fd;color:#1e40af;}
+.qtext{font-size:21px;color:var(--text);line-height:1.5;font-weight:700;margin-bottom:12px;flex-shrink:0;}
+.opts{list-style:none;display:flex;flex-direction:column;gap:6px;flex:1;}
+.opt{display:flex;align-items:center;gap:10px;background:var(--surf2);border:2px solid var(--border);border-radius:9px;padding:9px 15px;cursor:pointer;transition:all .18s;font-size:17px;color:var(--text2);font-weight:600;}
+.opt:hover{border-color:var(--acc2);background:#dcfce7;color:var(--text);transform:translateX(4px);}
+.opt input{width:17px;height:17px;accent-color:var(--acc);cursor:pointer;flex-shrink:0;}
+.opt.sel{border-color:var(--acc);background:#dcfce7;color:var(--acc3);}
+.opt.correct{background:#f0fdf4;border-color:#4ade80;color:#166534;}
+.opt.wrong{background:#fef2f2;border-color:#fca5a5;color:#991b1b;}
+.qfb{margin-top:8px;padding:8px 13px;border-radius:10px;font-size:15.5px;display:none;line-height:1.6;}
+.qfb.on{display:block;}
+.qfb.ok{background:#f0fdf4;color:#166534;border:2px solid #86efac;}
+.qfb.bad{background:#fef2f2;color:#991b1b;border:2px solid #fca5a5;}
+.quiz-foot{display:flex;align-items:center;gap:10px;padding-top:8px;flex-shrink:0;}
+.btn-qnav{padding:10px 22px;border-radius:10px;font-family:'Space Grotesk',sans-serif;font-size:15px;font-weight:700;cursor:pointer;transition:all .18s;border:none;}
+.btn-prev{background:var(--surf2);border:2px solid var(--border);color:var(--text2);}
+.btn-prev:hover{border-color:var(--acc);color:var(--acc);background:#dcfce7;}
+.btn-next{background:linear-gradient(135deg,#15803d,#16a34a);color:#fff;box-shadow:0 3px 12px rgba(21,128,61,.3);}
+.btn-next:hover{box-shadow:0 6px 20px rgba(21,128,61,.45);transform:translateY(-1px);}
+.btn-submit-q{background:linear-gradient(135deg,#166534,#15803d);color:#fff;}
+.qcounter{margin-left:auto;font-family:'JetBrains Mono',monospace;font-size:14px;color:var(--text3);font-weight:600;}
+/* SCORE */
+.score-overlay{position:fixed;inset:0;background:rgba(5,46,22,.55);display:none;align-items:center;justify-content:center;z-index:200;backdrop-filter:blur(8px);}
+.score-overlay.on{display:flex;}
+.score-box{background:#fff;border:1px solid var(--border);border-radius:16px;padding:32px 44px;text-align:center;box-shadow:0 20px 60px rgba(5,46,22,.2);animation:fu .28s ease;min-width:280px;}
+.score-big{font-family:'Space Grotesk',sans-serif;font-size:80px;font-weight:800;color:var(--acc);line-height:1;}
+.score-pct{font-size:22px;color:var(--text3);margin-top:2px;}
+.score-sub{font-size:14px;color:var(--text2);margin:8px 0 4px;}
+.score-grade{font-size:18px;font-weight:700;margin-top:8px;}
+.score-actions{display:flex;gap:8px;justify-content:center;margin-top:18px;}
+.btn-score{padding:10px 24px;border-radius:7px;font-family:'Nunito',sans-serif;font-size:14px;font-weight:700;cursor:pointer;border:none;transition:all .17s;}
+.btn-review{background:var(--surf2);border:1px solid var(--border);color:var(--text2);}
+.btn-ulangi{background:linear-gradient(135deg,#15803d,#16a34a);color:#fff;}
+/* LKPD */
+.lkpd-section{background:var(--surf);border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:10px;}
+.lkpd-section h3{font-family:'Space Grotesk',sans-serif;font-size:20px;font-weight:800;color:var(--acc3);margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid var(--border);}
+.lkpd-input{width:100%;border:1px solid var(--border);border-radius:6px;padding:7px 10px;font-family:'Nunito',sans-serif;font-size:14px;font-weight:700;color:var(--text);background:var(--surf2);outline:none;transition:border-color .17s;margin-bottom:6px;}
+.lkpd-input:focus{border-color:var(--acc);}
+.lkpd-label{font-size:17px;font-weight:800;color:var(--text2);margin-bottom:4px;display:block;}
+.lkpd-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px;}
+.lkpd-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;}
+.excel-table{width:100%;border-collapse:collapse;margin-top:8px;font-size:.75rem;border:2px solid var(--border);background:white;color:#000;}
+.excel-table th{background:linear-gradient(135deg,#15803d,#16a34a);padding:10px 8px;border:1px solid #4ade80;text-align:center;color:#fff;font-weight:800;font-size:15px;letter-spacing:0.02em;}
+.excel-table td{border:1px solid #86efac;padding:6px 4px;font-size:14px;font-weight:600;}
+.excel-table input{width:100%;padding:8px;border:none;outline:none;background:transparent;text-align:center;font-size:14px;font-weight:500;color:#000;}
+.excel-table input:focus{background:#dcfce7;}
+.btn-dl{background:var(--acc);color:white;padding:9px 18px;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:5px;border:none;transition:all .2s;box-shadow:0 2px 6px rgba(21,128,61,.3);}
+.btn-dl:hover{background:var(--acc3);transform:translateY(-1px);}
+.btn-dl.red{background:#dc2626;}
+.btn-dl.red:hover{background:#991b1b;}
+.btn-dl.orange{background:#ea580c;}
+.btn-dl.orange:hover{background:#c2410c;}
+/* POPUP */
+#dragPopup{display:none;position:absolute;inset:0;z-index:10000;align-items:center;justify-content:center;background:rgba(5,46,22,.48);backdrop-filter:blur(3px);}
+#scoreOverlay{position:absolute;inset:0;background:rgba(5,46,22,.55);display:none;align-items:center;justify-content:center;z-index:200;backdrop-filter:blur(8px);}
+#scoreOverlay.on{display:flex;}
+#ambilToast{display:none;position:absolute;bottom:20px;left:50%;transform:translateX(-50%);background:#052e16;color:#4ade80;border:1px solid #15803d;border-radius:10px;padding:10px 20px;font-family:'Space Grotesk',sans-serif;font-size:13px;font-weight:700;z-index:5000;box-shadow:0 4px 20px rgba(0,0,0,.4);pointer-events:none;transition:opacity .3s;}
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px;}
+#page-teori .card{margin-bottom:5px;padding:9px 12px;}
+</style>
+</head>
+<body>
+<div id="stage">
+<!-- AUDIO -->
+<audio id="sndClick"    src="assets/sounds/click.wav"     preload="auto"></audio>
+<audio id="sndBenar"   src="assets/sounds/benar.wav"    preload="auto"></audio>
+<audio id="sndSalah"   src="assets/sounds/salah.wav"    preload="auto"></audio>
+<audio id="sndBerhasil" src="assets/sounds/berhasil.wav" preload="auto"></audio>
+<audio id="sndTembak"  src="assets/sounds/tembak.wav"    preload="auto"></audio>
+<audio id="sndLanding" src="assets/sounds/benar.wav"    preload="auto"></audio>
+<!-- OVERLAYS -->
+<div id="dragPopup" style="display:none;">
+  <div style="background:#fff;border-radius:14px;padding:28px 36px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.35);max-width:340px;">
+    <div style="font-size:44px;margin-bottom:8px;">⚠️</div>
+    <div id="dPopTitle" style="font-family:'Space Grotesk',sans-serif;font-size:17px;font-weight:800;color:var(--acc3);margin-bottom:6px;"></div>
+    <div id="dPopMsg" style="font-size:13px;color:var(--text2);line-height:1.6;margin-bottom:18px;"></div>
+    <button onclick="document.getElementById('dragPopup').style.display='none'" style="background:linear-gradient(135deg,#15803d,#16a34a);color:#fff;border:none;border-radius:8px;padding:10px 26px;font-family:'Space Grotesk',sans-serif;font-size:13px;font-weight:700;cursor:pointer;">OK</button>
+  </div>
+</div>
+<div id="scoreOverlay">
+  <div class="score-box">
+    <div style="font-size:32px;margin-bottom:8px;">🏆</div>
+    <div class="score-big" id="scoreBig">–</div>
+    <div class="score-pct" id="scorePct"></div>
+    <div class="score-sub" id="scoreSub"></div>
+    <div class="score-grade" id="scoreGrade"></div>
+    <div class="score-actions">
+      <button class="btn-score btn-review" onclick="document.getElementById('scoreOverlay').classList.remove('on')">Tinjau</button>
+      <button class="btn-score btn-ulangi" onclick="resetQuiz();document.getElementById('scoreOverlay').classList.remove('on')">🔄 Ulangi</button>
+    </div>
+  </div>
+</div>
+<div id="ambilToast"></div>
+<!-- LOADING -->
+<div id="loadScreen">
+
+  <img class="load-logo" src="data:image/png;base64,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" alt="Logo">
+  <div class="load-title">Lab Maya Fisika</div>
+  <div class="load-sub">Gerak Parabola</div>
+  <div class="load-bar-wrap"><div class="load-bar" id="loadBar"></div></div>
+  <div class="load-pct" id="loadPct">0%</div>
+  <div class="load-status" id="loadStatus">Memuat laboratorium virtual…</div>
+  <button id="btnStart" onclick="startLab()">🚀 Mulai Praktikum</button>
+</div>
+<script>
+(function(){
+  const bar=document.getElementById('loadBar'),pct=document.getElementById('loadPct'),st=document.getElementById('loadStatus');
+  const msgs=['Memuat laboratorium virtual…','Menyiapkan mesin fisika…','Memuat data vektor & lintasan…','Memuat modul LKPD…','Siap memulai!'];
+  let cur=0,mi=0;const total=3000,step=20;
+  const iv=setInterval(()=>{
+    cur+=step;const p=Math.min(Math.round(cur/total*100),100);
+    bar.style.width=p+'%';pct.textContent=p+'%';
+    const m=Math.floor(p/25);if(m!==mi&&m<msgs.length){mi=m;st.textContent=msgs[m];}
+    if(cur>=total){clearInterval(iv);bar.style.width='100%';pct.textContent='100%';st.textContent='Siap! Klik tombol di bawah.';document.getElementById('btnStart').style.display='inline-block';}
+  },step);
+})();
+function startLab(){
+  // Mainkan tring.wav sebagai user gesture → membuka izin autoplay browser
+  const sfx=new Audio('assets/sounds/tembak.wav');
+  sfx.play().catch(()=>{});
+  // Pastikan globalSoundEnabled ON dan tombol tampil ON
+  globalSoundEnabled=true;
+  const btn=document.getElementById('btnMute');
+  if(btn){btn.textContent='🔊 Sound On';btn.className='btn btn-sound-on';}
+  const ls=document.getElementById('loadScreen');
+  ls.classList.add('hide');
+  setTimeout(()=>{ls.style.display='none';if(typeof scaleStage==='function')scaleStage();},700);
+}
+</script>
+<!-- HEADER -->
+<header>
+  <div class="logo">
+    <div class="logo-icon"><img src="data:image/png;base64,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" alt="Logo"></div>
+    <div>
+      <div class="logo-text">Lab Maya – Gerak Parabola</div>
+      <div class="logo-sub-text" style="display:block !important;font-size:10px;font-weight:700;color:rgba(255,255,255,.85);letter-spacing:.12em;text-transform:uppercase;">FISIKA SMA</div>
+
+    </div>
+  </div>
+
+  <button id="menuToggle" onclick="document.querySelector('nav').classList.toggle('open')">
+    <svg width="22" height="22" viewBox="0 0 22 22" fill="none"><rect y="3" width="22" height="2.5" rx="1.25" fill="white"/><rect y="9.75" width="22" height="2.5" rx="1.25" fill="white"/><rect y="16.5" width="22" height="2.5" rx="1.25" fill="white"/></svg>
+  </button>
+  <nav id="mainNav">
+    <button class="nb active" onclick="show('tujuan',this);closeNav()">🎯 Tujuan</button>
+    <button class="nb" onclick="show('teori',this);closeNav()">📖 Teori</button>
+    <button class="nb" onclick="show('prosedur',this);closeNav()">📋 Prosedur</button>
+    <button class="nb" onclick="show('simulasi',this);closeNav()">🚀 Simulasi</button>
+    <button class="nb" onclick="show('lkpd',this);closeNav()">📝 LKPD</button>
+    <button class="nb" onclick="show('diskusi',this);closeNav()">💬 Diskusi</button>
+    <button class="nb" onclick="show('evaluasi',this);closeNav()">🎯 Evaluasi</button>
+  </nav>
+</header>
+<div id="app">
+<!-- TUJUAN PEMBELAJARAN -->
+<div id="page-tujuan" class="page active">
+  <div style="flex:1;display:flex;flex-direction:column;min-height:0;padding:8px 14px;gap:7px;overflow:hidden;">
+
+    <!-- Header banner -->
+    <div style="background:linear-gradient(135deg,#052e16,#15803d);border-radius:10px;padding:10px 18px;flex-shrink:0;position:relative;overflow:hidden;box-shadow:0 4px 20px rgba(21,128,61,.25);">
+      <div style="position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:52px;opacity:.12;pointer-events:none;">🎯</div>
+      <div style="font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:.18em;color:#86efac;text-transform:uppercase;">Lab Virtual Fisika · Kelas XI</div>
+      <div style="font-family:'Space Grotesk',sans-serif;font-size:clamp(16px,2.2vw,22px);font-weight:800;color:#fff;margin-top:2px;">Tujuan Pembelajaran <span style="color:#bbf7d0;">– Gerak Parabola</span></div>
+    </div>
+
+    <!-- Sub-menu tabs -->
+    <div style="display:flex;gap:8px;flex-shrink:0;">
+      <button class="tujuan-tab active" id="tab-tp" onclick="switchTujuan('pembelajaran',this)">🏫 Tujuan Pembelajaran</button>
+      <button class="tujuan-tab" id="tab-tpc" onclick="switchTujuan('percobaan',this)">🔬 Tujuan Percobaan</button>
+    </div>
+
+    <!-- Panel: Tujuan Pembelajaran -->
+    <div id="tujuan-pembelajaran" class="tujuan-panel active" style="flex:1;min-height:0;overflow:hidden;">
+      <div style="background:var(--surf);border:1.5px solid var(--border);border-radius:10px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 1px 4px rgba(5,46,22,.06);flex:1;min-height:0;">
+        <div style="background:linear-gradient(135deg,rgba(21,128,61,.08),rgba(22,163,74,.04));border-bottom:1px solid var(--border);padding:9px 14px;flex-shrink:0;">
+          <div style="display:flex;align-items:center;gap:7px;">
+            <div style="width:32px;height:32px;border-radius:8px;background:rgba(21,128,61,.12);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;">🏫</div>
+            <div>
+              <div style="font-family:'Space Grotesk',sans-serif;font-size:20px;font-weight:800;color:var(--acc3);">Tujuan Pembelajaran</div>
+              <div style="font-size:14px;color:var(--text3);">Kompetensi yang dicapai peserta didik</div>
+            </div>
+          </div>
+        </div>
+        <div style="padding:12px 16px;flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;">
+          <p style="font-size:14px;color:var(--text3);font-style:italic;margin-bottom:2px;">Setelah mengikuti kegiatan ini, peserta didik mampu:</p>
+          <div class="tp-item">
+            <div class="tp-num">1</div>
+            <div class="tp-text">Menganalisis konsep gerak dua dimensi sebagai perpaduan <strong>GLB</strong> pada sumbu horizontal dan <strong>GLBB</strong> pada sumbu vertikal</div>
+          </div>
+          <div class="tp-item">
+            <div class="tp-num">2</div>
+            <div class="tp-text">Menghitung besaran fisis: <strong>kecepatan komponen</strong> (vₓ dan vᵧ), <strong>ketinggian maksimum</strong> (H), dan <strong>jangkauan terjauh</strong> (R)</div>
+          </div>
+          <div class="tp-item">
+            <div class="tp-num">3</div>
+            <div class="tp-text">Menerapkan gerak parabola untuk memecahkan masalah sehari-hari: lintasan bola, proyektil, air mancur, dan sebagainya</div>
+          </div>
+          <div class="tp-item">
+            <div class="tp-num">4</div>
+            <div class="tp-text">Menganalisis pengaruh <strong>sudut elevasi</strong> dan <strong>kecepatan awal</strong> terhadap jangkauan dan ketinggian maksimum</div>
+          </div>
+          <div class="tp-item">
+            <div class="tp-num">5</div>
+            <div class="tp-text">Memverifikasi hasil perhitungan teoritis dengan data simulasi dan mengidentifikasi faktor yang mempengaruhi akurasi</div>
+          </div>
+          <div style="margin-top:auto;padding-top:10px;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;gap:6px;">
+            <span class="chip chip-t" style="font-size:14px;padding:5px 14px;">Kinematika 2D</span>
+            <span class="chip chip-g" style="font-size:14px;padding:5px 14px;">Vektor kecepatan</span>
+            <span class="chip chip-w" style="font-size:14px;padding:5px 14px;">Sudut elevasi optimal</span>
+            <span class="chip chip-r" style="font-size:14px;padding:5px 14px;">Gerak parabola</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Panel: Tujuan Percobaan -->
+    <div id="tujuan-percobaan" class="tujuan-panel" style="flex:1;min-height:0;overflow:hidden;">
+      <div style="background:var(--surf);border:1.5px solid var(--border);border-radius:10px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 1px 4px rgba(5,46,22,.06);flex:1;min-height:0;">
+        <div style="background:linear-gradient(135deg,rgba(234,88,12,.07),rgba(234,88,12,.03));border-bottom:1px solid #fde68a;padding:9px 14px;flex-shrink:0;">
+          <div style="display:flex;align-items:center;gap:7px;">
+            <div style="width:32px;height:32px;border-radius:8px;background:rgba(234,88,12,.1);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;">🔬</div>
+            <div>
+              <div style="font-family:'Space Grotesk',sans-serif;font-size:20px;font-weight:800;color:#9a3412;">Tujuan Percobaan</div>
+              <div style="font-size:14px;color:#b45309;">Melalui simulasi virtual</div>
+            </div>
+          </div>
+        </div>
+        <div style="padding:12px 16px;flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;">
+          <p style="font-size:14px;color:var(--text3);font-style:italic;margin-bottom:2px;">Melalui simulasi virtual, peserta didik dapat:</p>
+          <div class="tp-item tp-item-y">
+            <div class="tp-num tp-num-y">1</div>
+            <div class="tp-text">Memahami gerak parabola sebagai <strong>perpaduan GLB dan GLBB</strong> dengan mengamati komponen gerak pada sumbu x dan y secara visual</div>
+          </div>
+          <div class="tp-item tp-item-y">
+            <div class="tp-num tp-num-y">2</div>
+            <div class="tp-text">Menganalisis <strong>vektor kecepatan</strong> (vₓ biru konstan, vᵧ merah berubah, v kuning resultan) selama lintasan parabola</div>
+          </div>
+          <div class="tp-item tp-item-y">
+            <div class="tp-num tp-num-y">3</div>
+            <div class="tp-text">Menentukan pengaruh <strong>sudut elevasi (θ)</strong> terhadap jangkauan R dan tinggi H, serta menemukan θ = 45° untuk R maksimum</div>
+          </div>
+          <div class="tp-item tp-item-y">
+            <div class="tp-num tp-num-y">4</div>
+            <div class="tp-text">Menentukan pengaruh <strong>kecepatan awal (v₀)</strong> dan memverifikasi hubungan R ∝ v₀² secara empiris</div>
+          </div>
+          <div class="tp-item tp-item-y">
+            <div class="tp-num tp-num-y">5</div>
+            <div class="tp-text">Memverifikasi persamaan: <strong>R = v₀²sin(2θ)/g</strong> dan <strong>H = (v₀sinθ)²/2g</strong> melalui data LKPD</div>
+          </div>
+          <div style="margin-top:auto;padding-top:10px;border-top:1px solid #fde68a;display:flex;flex-wrap:wrap;gap:6px;">
+            <span class="chip" style="background:rgba(234,88,12,.08);border:1px solid rgba(234,88,12,.2);color:#9a3412;font-size:14px;padding:5px 14px;">Simulasi virtual</span>
+            <span class="chip" style="background:rgba(234,88,12,.08);border:1px solid rgba(234,88,12,.2);color:#9a3412;font-size:14px;padding:5px 14px;">Analisis data LKPD</span>
+            <span class="chip" style="background:rgba(234,88,12,.08);border:1px solid rgba(234,88,12,.2);color:#9a3412;font-size:14px;padding:5px 14px;">Pengamatan vektor</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+<!-- TEORI -->
+<div id="page-teori" class="page">
+  <div style="flex:1;display:flex;flex-direction:column;min-height:0;padding:8px 14px;gap:6px;overflow:hidden;">
+    <!-- Tab buttons -->
+    <div style="display:flex;gap:4px;flex-shrink:0;">
+      <button class="teori-tab active" onclick="switchTeori('dasar',this)">📚 Dasar Teori</button>
+      <button class="teori-tab" onclick="switchTeori('rumus',this)">📐 Rumus & Persamaan</button>
+      <button class="teori-tab" onclick="switchTeori('vektor',this)">🏹 Vektor Kecepatan</button>
+      <button class="teori-tab" onclick="switchTeori('lintasan',this)">🔬 Persamaan Lintasan</button>
+    </div>
+    <!-- Tab panels -->
+    <div id="teori-dasar" class="teori-panel active" style="flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:8px;align-content:start;">
+      <div class="card" style="margin-bottom:0;">
+        <div class="ch"><div class="ci b">📚</div><div class="ct">Dasar Teori: Gerak Parabola</div></div>
+        <p><strong style="color:var(--acc3)">Gerak Parabola</strong> adalah gerak benda yang dilempar dengan sudut θ terhadap horizontal, merupakan <strong>perpaduan GLB</strong> (sumbu-x, kecepatan konstan) dan <strong>GLBB</strong> (sumbu-y, dipengaruhi gravitasi).</p>
+        <p style="margin-top:4px;">Karena tidak ada gaya horizontal (hambatan udara diabaikan), maka <strong>vₓ tetap konstan</strong> sepanjang gerak, sedangkan <strong>vᵧ berubah</strong> akibat percepatan gravitasi g = 9,8 m/s².</p>
+      </div>
+      <div class="card" style="margin-bottom:0;">
+        <div class="ch"><div class="ci g">⚡</div><div class="ct">Komponen Gerak</div></div>
+        <h4>Horizontal (GLB — konstan)</h4>
+        <div class="formula-box">vₓ = v₀ cos θ &nbsp;&nbsp;(konstan)</div>
+        <div class="formula-box">x = v₀ cos θ · t</div>
+        <h4 style="margin-top:8px;">Vertikal (GLBB — berubah)</h4>
+        <div class="formula-box">vᵧ = v₀ sin θ − g · t</div>
+        <div class="formula-box">y = v₀ sin θ · t − ½g · t²</div>
+      </div>
+    </div>
+    <div id="teori-rumus" class="teori-panel" style="flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;align-content:start;">
+      <div class="card" style="margin-bottom:0;">
+        <div class="ch"><div class="ci y">📐</div><div class="ct">Tinggi Maksimum (H)</div></div>
+        <p>Dicapai saat vᵧ = 0, yaitu di puncak lintasan:</p>
+        <div class="formula-box" style="margin-top:8px;">H = <span style="display:inline-block;vertical-align:middle;text-align:center"><span style="display:block;border-bottom:1.5px solid currentColor;padding:0 4px">(v₀ sin θ)²</span><span style="display:block;padding:0 4px">2g</span></span></div>
+        <div class="chips"><span class="chip chip-t">H ↑ jika θ ↑ atau v₀ ↑</span></div>
+      </div>
+      <div class="card" style="margin-bottom:0;">
+        <div class="ch"><div class="ci w">🏁</div><div class="ct">Jangkauan (R)</div></div>
+        <p>Jarak horizontal total saat benda mendarat kembali:</p>
+        <div class="formula-box" style="margin-top:8px;">R = <span style="display:inline-block;vertical-align:middle;text-align:center"><span style="display:block;border-bottom:1.5px solid currentColor;padding:0 4px">v₀² sin(2θ)</span><span style="display:block;padding:0 4px">g</span></span></div>
+        <div class="chips"><span class="chip chip-t">θ = 45° → R maks</span><span class="chip chip-g">30° &amp; 60° → R sama</span></div>
+      </div>
+      <div class="card" style="margin-bottom:0;">
+        <div class="ch"><div class="ci r">⏱️</div><div class="ct">Waktu Total (t)</div></div>
+        <p>Waktu naik = waktu turun (gerak simetris):</p>
+        <div class="formula-box" style="margin-top:8px;">t<sub>total</sub> = <span style="display:inline-block;vertical-align:middle;text-align:center"><span style="display:block;border-bottom:1.5px solid currentColor;padding:0 4px">2 v₀ sin θ</span><span style="display:block;padding:0 4px">g</span></span></div>
+        <div class="formula-box">v = √(vₓ² + vᵧ²)</div>
+        <div class="chips"><span class="chip chip-w">t<sub>total</sub> = 2 · t<sub>puncak</sub></span></div>
+      </div>
+    </div>
+    <div id="teori-vektor" class="teori-panel" style="flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:8px;align-content:start;">
+      <div class="card" style="margin-bottom:0;">
+        <div class="ch"><div class="ci w">🌍</div><div class="ct">Tiga Vektor Kecepatan</div></div>
+        <p>Selama gerak parabola, terdapat tiga vektor kecepatan yang dapat diamati di simulasi:</p>
+        <p style="margin-top:6px;"><strong style="color:#3b82f6;">→ vₓ (Biru):</strong> Komponen horizontal, <em>konstan</em> sepanjang gerak karena tidak ada gaya horizontal. <span class="formula-box" style="margin:4px 0;display:block;">vₓ = v₀ cos θ</span></p>
+        <p style="margin-top:4px;"><strong style="color:#ef4444;">↑↓ vᵧ (Merah):</strong> Komponen vertikal, berkurang saat naik dan bertambah saat turun akibat gravitasi. <span class="formula-box" style="margin:4px 0;display:block;">vᵧ = v₀ sin θ − g · t</span></p>
+        <p style="margin-top:4px;"><strong style="color:#f59e0b;">↗ v (Kuning):</strong> Kecepatan resultan, selalu searah gerak benda. <span class="formula-box" style="margin:4px 0;display:block;">v = √(vₓ² + vᵧ²)</span></p>
+      </div>
+      <div class="card" style="margin-bottom:0;">
+        <div class="ch"><div class="ci b">📊</div><div class="ct">Perubahan Kecepatan</div></div>
+        <p><strong>Di titik peluncuran:</strong> vₓ = v₀ cos θ, vᵧ = v₀ sin θ (maksimum positif)</p>
+        <p style="margin-top:6px;"><strong>Di puncak lintasan:</strong> vᵧ = 0 (sementara), vₓ tetap sama, v = vₓ = v₀ cos θ (minimum)</p>
+        <p style="margin-top:6px;"><strong>Saat mendarat:</strong> vᵧ = −v₀ sin θ (negatif, arah ke bawah), vₓ tetap, besar v = v₀ (sama dengan awal)</p>
+        <div class="notebox" style="margin-top:8px;"><div class="nt">💡 Penting</div><p>Di puncak, kecepatan benda BUKAN nol — hanya vᵧ = 0. Kecepatan total v = vₓ = v₀ cos θ ≠ 0.</p></div>
+      </div>
+    </div>
+    <div id="teori-lintasan" class="teori-panel" style="flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:8px;align-content:start;">
+      <div class="card" style="margin-bottom:0;">
+        <div class="ch"><div class="ci r">🔬</div><div class="ct">Persamaan Lintasan Parabola</div></div>
+        <p>Eliminasi t dari persamaan x dan y menghasilkan <strong>persamaan lintasan parabola</strong> (y sebagai fungsi x):</p>
+        <div class="formula-box" style="margin:10px 0;">y = x tan θ − <span style="display:inline-block;vertical-align:middle;text-align:center"><span style="display:block;border-bottom:1.5px solid currentColor;padding:0 4px">g · x²</span><span style="display:block;padding:0 4px">2 v₀² cos² θ</span></span></div>
+        <p>Persamaan ini berbentuk <strong>parabola</strong> (y = ax + bx²), membuktikan bahwa lintasan benda berbentuk parabola.</p>
+        <div class="chips" style="margin-top:8px;">
+          <span class="chip chip-t">v₀ ↑ → R ↑ dan H ↑</span>
+          <span class="chip chip-g">g ↑ → R ↓ dan H ↓</span>
+          <span class="chip chip-r">vₓ = konstan, vᵧ berubah</span>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom:0;">
+        <div class="ch"><div class="ci p">🌍</div><div class="ct">Aplikasi Nyata</div></div>
+        <ul class="olist">
+          <li><strong>Olahraga:</strong> Lemparan bola basket, tendangan sepak bola, pukulan golf — semua membentuk lintasan parabola</li>
+          <li><strong>Teknologi militer:</strong> Artileri dan rudal menghitung sudut optimal untuk jangkauan maksimum (45°)</li>
+          <li><strong>Olahraga air:</strong> Atlet loncat indah, ski air, wakeboarding — lintasan di udara berbentuk parabola</li>
+          <li><strong>Industri:</strong> Air mancur, mesin semprot, sprinkler — desain sudut untuk jangkauan optimal</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- PROSEDUR -->
+<div id="page-prosedur" class="page">
+  <div class="scroll" style="padding:10px 14px 14px;">
+    <div class="two-col" style="margin-bottom:6px;">
+      <div class="card" style="margin-bottom:0;">
+        <div class="ch"><div class="ci b">🚀</div><div class="ct">Persiapan Simulasi</div></div>
+        <div class="steps">
+          <div class="step"><div class="snum">1</div><p>Klik menu <strong>Simulasi</strong> pada navigasi atas untuk membuka halaman simulasi mandiri.</p></div>
+          <div class="step"><div class="snum">2</div><p>Atur <strong>sudut elevasi (θ)</strong> menggunakan slider. Mulai dengan sudut <strong>30°</strong>.</p></div>
+          <div class="step"><div class="snum">3</div><p>Atur <strong>kecepatan awal (v₀)</strong> menggunakan slider. Gunakan <strong>20 m/s</strong> untuk percobaan pertama.</p></div>
+          <div class="step"><div class="snum">4</div><p>Pilih <strong>kecepatan animasi</strong>: Lambat (Slow) untuk mengamati vektor, Normal untuk percobaan cepat.</p></div>
+          <div class="step"><div class="snum">5</div><p>Aktifkan <strong>Skala Jarak</strong> dan <strong>Vektor Kecepatan</strong> sesuai kebutuhan analisis.</p></div>
+        </div>
+        <div class="notebox"><div class="nt">💡 Catatan</div><p>Arahkan meriam sesuai sudut elevasi yang dipilih. Meriam bergerak otomatis mengikuti slider sudut.</p></div>
+      </div>
+      <div class="card" style="margin-bottom:0;">
+        <div class="ch"><div class="ci g">📊</div><div class="ct">Pengambilan Data</div></div>
+        <div class="steps">
+          <div class="step"><div class="snum">6</div><p>Klik tombol <strong>🔥 Tembak!</strong> untuk meluncurkan proyektil. Amati lintasan dan vektor.</p></div>
+          <div class="step"><div class="snum">7</div><p>Perhatikan <strong>vektor biru (vₓ)</strong> yang konstan, <strong>merah (vᵧ)</strong> yang berubah, dan <strong>kuning (v)</strong> sebagai resultan.</p></div>
+          <div class="step"><div class="snum">8</div><p>Baca nilai <strong>R</strong>, <strong>H</strong>, dan <strong>t</strong> dari panel data. Titik merah menandai tepat posisi jatuh.</p></div>
+          <div class="step"><div class="snum">9</div><p>Isikan data ke tabel <strong>LKPD</strong> untuk sudut 30°, 45°, 60° dengan v₀ tetap 20 m/s.</p></div>
+          <div class="step"><div class="snum">10</div><p>Variasikan v₀ = 15, 20, 25 m/s dengan θ = 45°. Tekan <strong>📥 Ambil Data</strong> untuk isi LKPD otomatis.</p></div>
+        </div>
+        <div class="notebox"><div class="nt">💡 Catatan</div><p>Gunakan mode <strong>Lambat</strong> untuk mengamati perubahan vektor kecepatan secara detail di setiap titik lintasan.</p></div>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- SIMULASI -->
+<div id="page-simulasi" class="page">
+  <div style="display:flex;flex:1;min-height:0;gap:0;padding:0;overflow:hidden;background:#0d1b2a;">
+
+    <!-- LEFT PANEL — Professional dark control panel -->
+    <div class="ctrl-panel" style="width:200px;flex-shrink:0;min-height:0;background:linear-gradient(180deg,#0f2037 0%,#0a1628 100%);border:none;border-right:1px solid rgba(74,222,128,.15);border-radius:0;box-shadow:4px 0 20px rgba(0,0,0,.4);gap:4px;">
+      <h3 style="color:#4ade80;font-family:'Space Grotesk',sans-serif;font-size:14px;letter-spacing:.1em;text-transform:uppercase;padding:2px 0;border-bottom:1px solid rgba(74,222,128,.15);margin-bottom:2px;">⚙️ Kontrol Simulasi</h3>
+      <div class="cg" style="margin-bottom:2px;">
+        <label style="color:#86efac;font-size:8px;letter-spacing:.1em;">JENIS PROYEKTIL</label>
+        <select class="select-ctrl" id="simProyektil" onchange="switchProyektil(this.value)" style="background:#1a3050;border-color:rgba(74,222,128,.3);color:#e2f5ea;font-size:14px;">
+          <option value="bola">Bola Sepak ⚽</option>
+          <option value="basket">Bola Basket 🏀</option>
+          <option value="golf">Bola Golf ⚪</option>
+          <option value="tank">Peluru Tank 💣</option>
+        </select>
+      </div>
+
+      <div id="simControls" style="display:flex;flex-direction:column;gap:4px;"></div>
+
+      <!-- TOGGLE OPTIONS -->
+      <div style="background:rgba(255,255,255,.04);border:1px solid rgba(74,222,128,.15);border-radius:8px;padding:5px 8px;flex-shrink:0;">
+        <div style="font-size:10px;font-weight:800;color:#4ade80;letter-spacing:.1em;text-transform:uppercase;margin-bottom:3px;">🎬 TAMPILAN</div>
+        <div class="toggle-row">
+          <span class="toggle-label">📏 Skala Jarak</span>
+          <label class="toggle"><input type="checkbox" id="togSkala" onchange="toggleSkala(this.checked)" checked><span class="toggle-slider"></span></label>
+        </div>
+        <div class="toggle-row">
+          <span class="toggle-label">🏹 Vektor v</span>
+          <label class="toggle"><input type="checkbox" id="togVektor" onchange="toggleVektor(this.checked)" checked><span class="toggle-slider"></span></label>
+        </div>
+        <div class="toggle-row">
+          <span class="toggle-label">🔵 Vektor vₓ</span>
+          <label class="toggle"><input type="checkbox" id="togVx" onchange="toggleVx(this.checked)" checked><span class="toggle-slider"></span></label>
+        </div>
+        <div class="toggle-row">
+          <span class="toggle-label">🔴 Vektor vᵧ</span>
+          <label class="toggle"><input type="checkbox" id="togVy" onchange="toggleVy(this.checked)" checked><span class="toggle-slider"></span></label>
+        </div>
+        <div class="toggle-row" style="margin-top:4px;padding-top:6px;border-top:1px solid var(--border);">
+          <span class="toggle-label">🐢 Mode Lambat</span>
+          <label class="toggle"><input type="checkbox" id="togSlow" onchange="toggleSlow(this.checked)"><span class="toggle-slider"></span></label>
+        </div>
+      </div>
+
+      <!-- DATA PANEL -->
+      <div style="background:rgba(74,222,128,.06);border:1.5px solid rgba(74,222,128,.25);border-radius:8px;padding:6px 8px;flex-shrink:0;">
+        <div style="font-size:8px;font-weight:800;color:#4ade80;letter-spacing:.1em;text-transform:uppercase;margin-bottom:4px;">📐 DATA TRAJEKTORI</div>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:11.5px;color:#86efac;line-height:1.9;">
+          <div style="color:#bbf7d0;">θ: <span id="sim-angle-lbl" style="font-weight:800;color:#fff;">45°</span>&nbsp;&nbsp;v₀: <span id="sim-v0-lbl" style="font-weight:800;color:#fff;">20 m/s</span></div>
+          <div style="color:#a3c4bc;">R: <span id="sim-range-lbl" style="font-weight:800;color:#fb923c;">–</span> m</div>
+          <div style="color:#a3c4bc;">H: <span id="sim-height-lbl" style="font-weight:800;color:#38bdf8;">–</span> m</div>
+          <div style="color:#a3c4bc;">t: <span id="sim-time-lbl" style="font-weight:800;color:#c084fc;">–</span> s</div>
+          <div style="color:#a3c4bc;">vₓ: <span id="sim-vx-lbl" style="font-weight:800;color:#60a5fa;">–</span> m/s</div>
+          <div style="color:#a3c4bc;">vᵧ: <span id="sim-vy-lbl" style="font-weight:800;color:#f87171;">–</span> m/s</div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:4px;flex-direction:column;margin-top:auto;padding-top:4px;border-top:1px solid rgba(74,222,128,.15);">
+        <button class="btn btn-fire" id="btnTembak" onclick="tembakProyektil()">🔥 Tembak!</button>
+        <button class="btn btn-stop" id="btnPause" onclick="togglePause()">⏸ Pause</button>
+        <button class="btn btn-sound-on"  id="btnMute" onclick="toggleMute()">🔊 Sound On</button>
+        <button class="btn btn-grey" onclick="resetSim()">↺ Reset</button>
+      </div>
+    </div>
+
+    <!-- RIGHT: CANVAS AREA -->
+    <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:0;background:#0d1b2a;">
+      <div class="canvas-wrap" style="flex:1;min-height:0;border-radius:0;border:none;border-bottom:1px solid rgba(74,222,128,.1);">
+        <canvas id="simCanvas"></canvas>
+      </div>
+      <div class="statsrow" id="statsrow" style="gap:0;background:#0a1628;border-bottom:1px solid rgba(74,222,128,.1);"></div>
+      <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;padding:5px 10px;background:#0a1628;">
+        <div style="display:flex;gap:5px;align-items:center;font-size:13px;color:#4b7a6a;">
+          <span style="display:inline-block;width:18px;height:3px;background:#f59e0b;border-radius:2px;"></span><span style="color:#86efac;">v</span>
+          <span style="display:inline-block;width:18px;height:3px;background:#3b82f6;border-radius:2px;margin-left:6px;"></span><span style="color:#86efac;">vₓ</span>
+          <span style="display:inline-block;width:18px;height:3px;background:#ef4444;border-radius:2px;margin-left:6px;"></span><span style="color:#86efac;">vᵧ</span>
+          <span style="display:inline-block;width:10px;height:10px;background:#ef4444;border-radius:50%;margin-left:6px;"></span><span style="color:#86efac;">Titik Jatuh</span>
+        </div>
+        <div style="margin-left:auto;display:flex;align-items:center;gap:6px;">
+          <select class="select-ctrl" id="lkpdBaris" style="font-size:10.5px;font-weight:700;width:auto;padding:5px 22px 5px 8px;border-radius:7px;border:1.5px solid rgba(74,222,128,.4);color:#4ade80;background:#0f2037;">
+            <option value="s1">Tabel 1 – Baris 1 (30°)</option>
+            <option value="s2" selected>Tabel 1 – Baris 2 (45°)</option>
+            <option value="s3">Tabel 1 – Baris 3 (60°)</option>
+            <option value="v1">Tabel 2 – Baris 1 (15 m/s)</option>
+            <option value="v2">Tabel 2 – Baris 2 (20 m/s)</option>
+            <option value="v3">Tabel 2 – Baris 3 (25 m/s)</option>
+          </select>
+          <button id="btnAmbilData" onclick="ambilData()" style="background:linear-gradient(135deg,#ea580c,#c2410c);color:#fff;border:none;border-radius:7px;padding:8px 14px;font-family:'Space Grotesk',sans-serif;font-size:11.5px;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(234,88,12,.35);">📥 Ambil Data ke LKPD</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- LKPD -->
+<div id="page-lkpd" class="page">
+  <div style="flex:1;display:flex;flex-direction:column;min-height:0;padding:6px 12px 8px;gap:5px;overflow:hidden;">
+    <!-- Identitas row -->
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;flex-shrink:0;background:var(--surf);border:1px solid var(--border);border-radius:8px;padding:8px 12px;">
+      <div>
+        <label class="lkpd-label" style="font-size:13px;">Nama Siswa</label>
+        <input id="lkpd-nama" class="lkpd-input" style="margin:0;font-size:12px;" placeholder="Nama lengkap...">
+      </div>
+      <div>
+        <label class="lkpd-label" style="font-size:13px;">Kelas</label>
+        <input id="lkpd-kelas" class="lkpd-input" style="margin:0;font-size:12px;" placeholder="Contoh: XI MIPA 2">
+      </div>
+      <div>
+        <label class="lkpd-label" style="font-size:13px;">Tanggal Percobaan</label>
+        <input id="lkpd-tanggal" type="date" class="lkpd-input" style="margin:0;font-size:12px;">
+      </div>
+      <div>
+        <label class="lkpd-label" style="font-size:13px;">Guru Pembimbing</label>
+        <input id="lkpd-guru" class="lkpd-input" style="margin:0;font-size:12px;" placeholder="Nama guru...">
+      </div>
+    </div>
+    <!-- Tables row -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;flex-shrink:0;">
+      <div style="background:var(--surf);border:1px solid var(--border);border-radius:8px;padding:7px 10px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;">
+          <div style="font-family:'Space Grotesk',sans-serif;font-size:15px;font-weight:800;color:var(--acc3);">📐 Tabel 1 — Pengaruh Sudut Elevasi <span style="font-weight:600;color:var(--text3);">(v₀ = 20 m/s, g = 9,8 m/s²)</span></div>
+          <button onclick="hitungTeori('s')" style="background:var(--acc);color:#fff;border:none;border-radius:5px;padding:3px 8px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;">🧮 Hitung Teori</button>
+        </div>
+        <table class="excel-table" style="width:100%;">
+          <thead><tr><th style="font-size:14px;">No</th><th style="font-size:14px;">θ (°)</th><th style="font-size:14px;">v₀ (m/s)</th><th style="font-size:14px;">R sim (m)</th><th style="font-size:14px;">H sim (m)</th><th style="font-size:14px;">t (s)</th><th style="font-size:14px;">R teori</th><th style="font-size:14px;">H teori</th></tr></thead>
+          <tbody>
+            <tr><td style="text-align:center;padding:3px;font-weight:700;font-size:12px;">1</td><td><input id="s1-theta" class="lkpd-input" style="margin:0;font-size:14px;" value="30"></td><td><input id="s1-v0" class="lkpd-input" style="margin:0;font-size:14px;" value="20"></td><td><input id="s1-r" class="lkpd-input" style="margin:0;font-size:12px;" placeholder="—"></td><td><input id="s1-h" class="lkpd-input" style="margin:0;font-size:12px;" placeholder="—"></td><td><input id="s1-t" class="lkpd-input" style="margin:0;font-size:12px;" placeholder="—"></td><td><input id="s1-rteori" class="lkpd-input" style="margin:0;font-size:12px;background:#dcfce7;" readonly></td><td><input id="s1-hteori" class="lkpd-input" style="margin:0;font-size:12px;background:#dcfce7;" readonly></td></tr>
+            <tr><td style="text-align:center;padding:3px;font-weight:700;font-size:12px;">2</td><td><input id="s2-theta" class="lkpd-input" style="margin:0;font-size:14px;" value="45"></td><td><input id="s2-v0" class="lkpd-input" style="margin:0;font-size:14px;" value="20"></td><td><input id="s2-r" class="lkpd-input" style="margin:0;font-size:12px;" placeholder="—"></td><td><input id="s2-h" class="lkpd-input" style="margin:0;font-size:12px;" placeholder="—"></td><td><input id="s2-t" class="lkpd-input" style="margin:0;font-size:12px;" placeholder="—"></td><td><input id="s2-rteori" class="lkpd-input" style="margin:0;font-size:12px;background:#dcfce7;" readonly></td><td><input id="s2-hteori" class="lkpd-input" style="margin:0;font-size:12px;background:#dcfce7;" readonly></td></tr>
+            <tr><td style="text-align:center;padding:3px;font-weight:700;font-size:12px;">3</td><td><input id="s3-theta" class="lkpd-input" style="margin:0;font-size:14px;" value="60"></td><td><input id="s3-v0" class="lkpd-input" style="margin:0;font-size:14px;" value="20"></td><td><input id="s3-r" class="lkpd-input" style="margin:0;font-size:12px;" placeholder="—"></td><td><input id="s3-h" class="lkpd-input" style="margin:0;font-size:12px;" placeholder="—"></td><td><input id="s3-t" class="lkpd-input" style="margin:0;font-size:12px;" placeholder="—"></td><td><input id="s3-rteori" class="lkpd-input" style="margin:0;font-size:12px;background:#dcfce7;" readonly></td><td><input id="s3-hteori" class="lkpd-input" style="margin:0;font-size:12px;background:#dcfce7;" readonly></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div style="background:var(--surf);border:1px solid var(--border);border-radius:8px;padding:7px 10px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;">
+          <div style="font-family:'Space Grotesk',sans-serif;font-size:15px;font-weight:800;color:var(--acc3);">⚡ Tabel 2 — Pengaruh Kecepatan Awal <span style="font-weight:600;color:var(--text3);">(θ = 45°, g = 9,8 m/s²)</span></div>
+          <button onclick="hitungTeori('v')" style="background:var(--acc);color:#fff;border:none;border-radius:5px;padding:3px 8px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;">🧮 Hitung Teori</button>
+        </div>
+        <table class="excel-table" style="width:100%;">
+          <thead><tr><th style="font-size:14px;">No</th><th style="font-size:14px;">θ (°)</th><th style="font-size:14px;">v₀ (m/s)</th><th style="font-size:14px;">R sim (m)</th><th style="font-size:14px;">H sim (m)</th><th style="font-size:14px;">t (s)</th><th style="font-size:14px;">R teori</th><th style="font-size:14px;">H teori</th></tr></thead>
+          <tbody>
+            <tr><td style="text-align:center;padding:3px;font-weight:700;font-size:12px;">1</td><td><input id="v1-theta" class="lkpd-input" style="margin:0;font-size:14px;" value="45"></td><td><input id="v1-v0" class="lkpd-input" style="margin:0;font-size:14px;" value="15"></td><td><input id="v1-r" class="lkpd-input" style="margin:0;font-size:12px;" placeholder="—"></td><td><input id="v1-h" class="lkpd-input" style="margin:0;font-size:12px;" placeholder="—"></td><td><input id="v1-t" class="lkpd-input" style="margin:0;font-size:12px;" placeholder="—"></td><td><input id="v1-rteori" class="lkpd-input" style="margin:0;font-size:12px;background:#dcfce7;" readonly></td><td><input id="v1-hteori" class="lkpd-input" style="margin:0;font-size:12px;background:#dcfce7;" readonly></td></tr>
+            <tr><td style="text-align:center;padding:3px;font-weight:700;font-size:12px;">2</td><td><input id="v2-theta" class="lkpd-input" style="margin:0;font-size:14px;" value="45"></td><td><input id="v2-v0" class="lkpd-input" style="margin:0;font-size:14px;" value="20"></td><td><input id="v2-r" class="lkpd-input" style="margin:0;font-size:12px;" placeholder="—"></td><td><input id="v2-h" class="lkpd-input" style="margin:0;font-size:12px;" placeholder="—"></td><td><input id="v2-t" class="lkpd-input" style="margin:0;font-size:12px;" placeholder="—"></td><td><input id="v2-rteori" class="lkpd-input" style="margin:0;font-size:12px;background:#dcfce7;" readonly></td><td><input id="v2-hteori" class="lkpd-input" style="margin:0;font-size:12px;background:#dcfce7;" readonly></td></tr>
+            <tr><td style="text-align:center;padding:3px;font-weight:700;font-size:12px;">3</td><td><input id="v3-theta" class="lkpd-input" style="margin:0;font-size:14px;" value="45"></td><td><input id="v3-v0" class="lkpd-input" style="margin:0;font-size:14px;" value="25"></td><td><input id="v3-r" class="lkpd-input" style="margin:0;font-size:12px;" placeholder="—"></td><td><input id="v3-h" class="lkpd-input" style="margin:0;font-size:12px;" placeholder="—"></td><td><input id="v3-t" class="lkpd-input" style="margin:0;font-size:12px;" placeholder="—"></td><td><input id="v3-rteori" class="lkpd-input" style="margin:0;font-size:12px;background:#dcfce7;" readonly></td><td><input id="v3-hteori" class="lkpd-input" style="margin:0;font-size:12px;background:#dcfce7;" readonly></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <!-- Analisis row -->
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;flex:1;min-height:0;">
+      <div style="background:var(--surf);border:1px solid var(--border);border-radius:8px;padding:7px 10px;display:flex;flex-direction:column;">
+        <label class="lkpd-label" style="font-size:14px;">📊 Analisis Pengaruh Sudut Elevasi</label>
+        <textarea id="lkpd-analisis-sudut" class="disc-area" style="flex:1;resize:none;margin-top:4px;font-size:12px;" placeholder="Tuliskan analisis tentang bagaimana sudut elevasi mempengaruhi R dan H..."></textarea>
+      </div>
+      <div style="background:var(--surf);border:1px solid var(--border);border-radius:8px;padding:7px 10px;display:flex;flex-direction:column;">
+        <label class="lkpd-label" style="font-size:14px;">⚡ Analisis Pengaruh Kecepatan Awal</label>
+        <textarea id="lkpd-analisis-v0" class="disc-area" style="flex:1;resize:none;margin-top:4px;font-size:12px;" placeholder="Tuliskan analisis tentang bagaimana kecepatan awal mempengaruhi lintasan parabola..."></textarea>
+      </div>
+      <div style="background:var(--surf);border:1px solid var(--border);border-radius:8px;padding:7px 10px;display:flex;flex-direction:column;">
+        <label class="lkpd-label" style="font-size:14px;">✏️ Kesimpulan</label>
+        <textarea id="lkpd-kesimpulan" class="disc-area" style="flex:1;resize:none;margin-top:4px;font-size:12px;" placeholder="Tuliskan kesimpulan percobaan gerak parabola Anda..."></textarea>
+      </div>
+    </div>
+    <!-- Action buttons -->
+    <div style="display:flex;gap:6px;flex-shrink:0;align-items:center;justify-content:flex-end;">
+      <span style="font-size:14px;color:var(--text3);margin-right:auto;">💾 Simpan data percobaan Anda:</span>
+      <button class="btn-dl" onclick="downloadExcel()" style="padding:9px 18px;font-size:14px;">📊 Download Excel</button>
+      <button class="btn-dl red" onclick="downloadPDF()" style="padding:9px 18px;font-size:14px;">📄 Download PDF</button>
+      <button onclick="resetLKPD()" style="background:transparent;border:1.5px solid #dc2626;color:#dc2626;border-radius:7px;padding:7px 14px;font-family:'Nunito',sans-serif;font-size:14px;font-weight:700;cursor:pointer;transition:all .17s;" onmouseover="this.style.background='#dc2626';this.style.color='#fff'" onmouseout="this.style.background='transparent';this.style.color='#dc2626'">🗑️ Reset Data</button>
+    </div>
+  </div>
+</div>
+<!-- DISKUSI -->
+<div id="page-diskusi" class="page">
+  <div class="scroll">
+    <div class="hero"><div>
+      <div class="h-label">Pertanyaan Diskusi</div>
+      <div class="h-title">Gerak Parabola – <span>Analisis Mendalam</span></div>
+      <div class="h-desc">Diskusikan pertanyaan berikut berdasarkan hasil pengamatan simulasi mandiri</div>
+    </div></div>
+    <div class="three-col" style="margin-bottom:7px;">
+      <div class="card" style="margin-bottom:0;">
+        <div class="ch"><div class="ci b">💬</div><div class="ct">Diskusi 1</div></div>
+        <p><strong>Mengapa jangkauan maksimum pada θ = 45°?</strong></p>
+        <textarea class="disc-area" rows="4" placeholder="Gunakan: R = v₀²·sin(2θ)/g. Kapan sin(2θ) = 1?..."></textarea>
+      </div>
+      <div class="card" style="margin-bottom:0;">
+        <div class="ch"><div class="ci y">💬</div><div class="ct">Diskusi 2</div></div>
+        <p><strong>Mengapa sudut 30° dan 60° menghasilkan jangkauan yang sama?</strong></p>
+        <textarea class="disc-area" rows="4" placeholder="sin(2×30°)=sin(60°), sin(2×60°)=sin(120°)=sin(60°)..."></textarea>
+      </div>
+      <div class="card" style="margin-bottom:0;">
+        <div class="ch"><div class="ci g">💬</div><div class="ct">Diskusi 3</div></div>
+        <p><strong>Bagaimana perubahan vₓ dan vᵧ selama gerak parabola?</strong></p>
+        <textarea class="disc-area" rows="4" placeholder="Amati vektor biru (vₓ) dan merah (vᵧ) pada simulasi. Apa yang terjadi saat benda di puncak lintasan?..."></textarea>
+      </div>
+    </div>
+    <div class="two-col">
+      <div class="card" style="margin-bottom:0;">
+        <div class="ch"><div class="ci r">💬</div><div class="ct">Diskusi 4</div></div>
+        <p><strong>Pengaruh gravitasi berbeda (Bumi vs Bulan, g_bulan ≈ 1,6 m/s²)?</strong></p>
+        <textarea class="disc-area" rows="3" placeholder="Jika ditembak dengan v₀ dan θ sama di Bulan, bandingkan R dan H-nya..."></textarea>
+      </div>
+      <div class="card" style="margin-bottom:0;">
+        <div class="ch"><div class="ci p">💬</div><div class="ct">Diskusi 5</div></div>
+        <p><strong>Aplikasi gerak parabola dalam teknologi dan olahraga:</strong></p>
+        <textarea class="disc-area" rows="3" placeholder="Sebutkan 3 aplikasi nyata gerak parabola beserta analisis sudut optimalnya..."></textarea>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- EVALUASI -->
+<div id="page-evaluasi" class="page">
+  <div style="display:flex;flex-direction:column;flex:1;min-height:0;padding:10px 14px 10px;">
+    <div class="quiz-nav-header">
+      <div>
+        <div style="font-family:'Space Grotesk',sans-serif;font-size:17px;font-weight:800;color:#fff;">🎯 Quiz Gerak Parabola</div>
+        <div style="font-size:12px;color:#bbf7d0;font-family:'JetBrains Mono',monospace;letter-spacing:.08em;">10 SOAL • PILIHAN GANDA • 5 PILIHAN JAWABAN</div>
+      </div>
+      <div class="qprog" id="qprog"></div>
+    </div>
+    <div class="q-card" id="qcard"></div>
+    <div class="quiz-foot" id="qfoot"></div>
+  </div>
+</div>
+
+</div><!-- end #app -->
+<script>
+// ====== SOUND ======
+let globalSoundEnabled=true;
+function playSound(audioEl){
+  if(!globalSoundEnabled||!audioEl)return;
+  try{audioEl.currentTime=0;audioEl.play().catch(()=>{});}catch(e){}
+}
+function toggleMute(){
+  globalSoundEnabled=!globalSoundEnabled;
+  const btn=document.getElementById('btnMute');
+  btn.textContent=globalSoundEnabled?'🔊 Sound On':'🔇 Sound Off';
+  btn.className=globalSoundEnabled?'btn btn-sound-on':'btn btn-sound-off';
+}
+
+// ====== TEORI TABS ======
+function switchTeori(panel,btn){
+  document.querySelectorAll('.teori-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.teori-tab').forEach(b=>b.classList.remove('active'));
+  document.getElementById('teori-'+panel).classList.add('active');
+  if(btn)btn.classList.add('active');
+}
+
+// ====== TUJUAN TABS ======
+function switchTujuan(panel,btn){
+  document.querySelectorAll('.tujuan-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tujuan-tab').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tujuan-'+panel).classList.add('active');
+  if(btn)btn.classList.add('active');
+}
+
+// ====== NAV ======
+function show(id,btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  document.querySelectorAll('.nb').forEach(b=>b.classList.remove('active'));
+  if(btn)btn.classList.add('active');
+  playSound(document.getElementById('sndClick'));
+  if(id==='evaluasi'&&!quizDone)initQuiz();
+  if(id==='simulasi')setTimeout(()=>{if(typeof scaleStage==='function')scaleStage();resizeCvs();drawScene();},80);
+}
+function closeNav(){document.querySelector('nav').classList.remove('open');}
+
+// ====== DRAG DROP ======
+let dragItem=null;
+function initDrag(){
+  document.querySelectorAll('.drag-card[draggable]').forEach(c=>{
+    c.addEventListener('dragstart',()=>{if(c.classList.contains('placed'))return;dragItem=c;c.classList.add('dragging');});
+    c.addEventListener('dragend',()=>{c.classList.remove('dragging');dragItem=null;});
+    c.addEventListener('touchstart',ts,{passive:true});
+    c.addEventListener('touchmove',tm,{passive:false});
+    c.addEventListener('touchend',te);
+  });
+  document.querySelectorAll('.drop-zone').forEach(z=>{
+    z.addEventListener('dragover',e=>{e.preventDefault();z.classList.add('drag-over');});
+    z.addEventListener('dragleave',()=>z.classList.remove('drag-over'));
+    z.addEventListener('drop',e=>{e.preventDefault();z.classList.remove('drag-over');dropIt(z);});
+  });
+}
+let tc=null,tcl=null,tx0=0,ty0=0;
+function ts(e){const c=e.currentTarget;if(c.classList.contains('placed'))return;tc=c;tc.classList.add('touch-grabbing');const r=c.getBoundingClientRect();tx0=e.touches[0].clientX-r.left;ty0=e.touches[0].clientY-r.top;tcl=c.cloneNode(true);tcl.style.cssText=`position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;opacity:.85;z-index:9999;pointer-events:none;transform:scale(1.07);transition:none;`;document.body.appendChild(tcl);}
+function tm(e){e.preventDefault();if(!tcl)return;const x=e.touches[0].clientX-tx0,y=e.touches[0].clientY-ty0;tcl.style.left=x+'px';tcl.style.top=y+'px';document.querySelectorAll('.drop-zone').forEach(z=>{const r=z.getBoundingClientRect();if(e.touches[0].clientX>=r.left&&e.touches[0].clientX<=r.right&&e.touches[0].clientY>=r.top&&e.touches[0].clientY<=r.bottom)z.classList.add('drag-over');else z.classList.remove('drag-over');});}
+function te(e){if(!tc)return;if(tcl){tcl.remove();tcl=null;}tc.classList.remove('touch-grabbing');let dr=false;document.querySelectorAll('.drop-zone').forEach(z=>{z.classList.remove('drag-over');const r=z.getBoundingClientRect();if(!dr&&e.changedTouches[0].clientX>=r.left&&e.changedTouches[0].clientX<=r.right&&e.changedTouches[0].clientY>=r.top&&e.changedTouches[0].clientY<=r.bottom){dragItem=tc;dropIt(z);dr=true;}});tc=null;dragItem=null;}
+function dropIt(zone){
+  if(!dragItem)return;
+  const accept=zone.dataset.accept,type=dragItem.dataset.type;
+  if(accept&&type!==accept){document.getElementById('dPopTitle').textContent='Zona Tidak Sesuai!';document.getElementById('dPopMsg').textContent=`"${dragItem.dataset.name}" adalah ${type==='alat'?'alat':'bahan'}, letakkan di zona ${accept==='alat'?'alat':'bahan'}.`;document.getElementById('dragPopup').style.display='flex';return;}
+  const hint=zone.querySelector('.drop-hint');if(hint)hint.style.display='none';
+  const cl=dragItem.cloneNode(true);cl.classList.remove('dragging');cl.removeAttribute('draggable');cl.style.cursor='default';cl.style.width='86px';cl.style.minHeight='72px';cl.style.animation='none';
+  const rb=document.createElement('button');rb.innerHTML='✕';rb.style.cssText='position:absolute;top:3px;right:3px;background:rgba(220,38,38,.15);border:none;border-radius:4px;width:16px;height:16px;font-size:9px;cursor:pointer;color:#dc2626;display:flex;align-items:center;justify-content:center;padding:0;';
+  rb.onclick=()=>{cl.remove();if(zone.querySelectorAll('.drag-card').length===0){const h=zone.querySelector('.drop-hint');if(h)h.style.display='flex';}};
+  cl.appendChild(rb);zone.appendChild(cl);dragItem.classList.add('placed');
+  playSound(document.getElementById('sndClick'));
+  const notes={meriam:'Meriam adalah sumber proyektil. Sudut dan kecepatan awal ditentukan di sini.',busur:'Busur derajat mengukur sudut elevasi θ secara presisi.',stopwatch:'Stopwatch mengukur waktu tempuh t benda.',meteran:'Meteran mengukur jangkauan R dan tinggi maksimum H.',kalkulator:'Kalkulator menghitung R=v₀²sin(2θ)/g dan H=(v₀sinθ)²/2g.',komputer:'Simulasi mandiri memungkinkan eksperimen tanpa batas!','bola-sepak':'Bola sepak memiliki hambatan udara signifikan.','bola-basket':'Bola basket lebih berat, bandingkan trajektorinya.','bola-golf':'Bola golf ringan, efek Magnus menarik untuk dikaji.',gravitasi:'g = 9,8 m/s² menentukan kelengkungan lintasan parabola.'};
+  const n=notes[dragItem.dataset.id];
+  if(n){document.getElementById('catatanMeja').style.display='block';document.getElementById('catatanText').textContent=n;}
+}
+function resetMeja(){
+  document.querySelectorAll('.drop-zone').forEach(z=>{Array.from(z.querySelectorAll('.drag-card')).forEach(c=>c.remove());const h=z.querySelector('.drop-hint');if(h)h.style.display='flex';});
+  document.querySelectorAll('.drag-card[draggable]').forEach(c=>c.classList.remove('placed'));
+  document.getElementById('catatanMeja').style.display='none';
+}
+
+// ====== SIMULATION ENGINE ======
+const G=9.8;
+const PROJ={
+  bola:{emoji:'⚽',r:11,color:'#22c55e'},
+  basket:{emoji:'🏀',r:14,color:'#f97316'},
+  golf:{emoji:'⚪',r:7,color:'#e5e7eb'},
+  tank:{emoji:'💣',r:10,color:'#374151'}
+};
+
+let simCfg={angle:45,v0:20,type:'bola'};
+let simState={running:false,paused:false};
+let pd={x:0,y:0,vx:0,vy:0,t:0,trail:[],landed:false,maxH:0,maxR:0,totalT:0};
+let allTrails=[]; // persistent trails across shots
+let allLandings=[]; // persistent landing markers
+let showSkala=true,showVektor=true,showVx=true,showVy=true,slowMode=false;
+let animId=null,lastT=null;
+
+function toggleSkala(v){showSkala=v;drawScene();}
+function toggleVektor(v){showVektor=v;drawScene();}
+function toggleVx(v){showVx=v;drawScene();}
+function toggleVy(v){showVy=v;drawScene();}
+function toggleSlow(v){slowMode=v;}
+
+function buildSimControls(){
+  document.getElementById('simControls').innerHTML=`
+    <div class="cg" style="margin-bottom:2px;">
+      <label>Sudut θ: <strong id="angVal">45°</strong></label>
+      <input type="range" id="angSlider" min="5" max="85" value="45" oninput="setAngle(+this.value)">
+    </div>
+    <div class="cg" style="margin-bottom:2px;">
+      <label>Kecepatan v₀: <strong id="v0Val">20 m/s</strong></label>
+      <input type="range" id="v0Slider" min="5" max="50" value="20" oninput="setV0(+this.value)">
+    </div>
+`;
+}
+
+function buildStats(){
+  document.getElementById('statsrow').innerHTML=`
+    <div class="sbox"><span class="sv" id="st-r" style="color:var(--orange)">–</span><span class="sl">Jangkauan R (m)</span></div>
+    <div class="sbox"><span class="sv" id="st-h" style="color:#0284c7">–</span><span class="sl">Tinggi H maks (m)</span></div>
+    <div class="sbox"><span class="sv" id="st-t" style="color:#9333ea">–</span><span class="sl">Waktu t total (s)</span></div>
+    <div class="sbox"><span class="sv" id="st-vx" style="color:#3b82f6">–</span><span class="sl">vₓ = v₀cos θ (m/s)</span></div>
+    <div class="sbox"><span class="sv" id="st-vy" style="color:#ef4444">–</span><span class="sl">vᵧ₀ = v₀sin θ (m/s)</span></div>`;
+}
+
+function setAngle(v){simCfg.angle=v;document.getElementById('angVal').textContent=v+'°';document.getElementById('sim-angle-lbl').textContent=v+'°';drawScene();}
+function setV0(v){simCfg.v0=v;document.getElementById('v0Val').textContent=v+' m/s';document.getElementById('sim-v0-lbl').textContent=v+' m/s';}
+function switchProyektil(v){simCfg.type=v;}
+
+// Canvas setup
+let cvs,ctx,W,H_cvs;
+function resizeCvs(){
+  cvs=document.getElementById('simCanvas');
+  if(!cvs)return;
+  const wrap=cvs.parentElement;
+  // Use offsetWidth/Height for correct size in scaled stage
+  W=wrap.offsetWidth||wrap.clientWidth;
+  H_cvs=wrap.offsetHeight||wrap.clientHeight;
+  if(W<10||H_cvs<10)return; // Guard against zero dimensions
+  cvs.width=W;cvs.height=H_cvs;
+}
+
+// World→Canvas coordinate mapping
+// originX, originY = canvas coords of (0,0) world
+// scale = pixels per meter
+function getScale(){
+  // Theoretical max range for current settings
+  const rad=simCfg.angle*Math.PI/180;
+  const Rth=simCfg.v0*simCfg.v0*Math.sin(2*rad)/G;
+  const Hth=(simCfg.v0*Math.sin(rad))*(simCfg.v0*Math.sin(rad))/(2*G);
+  const maxX=Math.max(Rth*1.15,20);
+  const maxY=Math.max(Hth*1.3,10);
+  const groundY=H_cvs*0.82; // ground line position
+  const scaleX=(W-80)/maxX;
+  const scaleY=groundY/maxY;
+  return Math.min(scaleX,scaleY);
+}
+function w2c(wx,wy){
+  const sc=getScale();
+  const groundY=H_cvs*0.82;
+  return{x:60+wx*sc, y:groundY-wy*sc};
+}
+
+// ────── DRAW SCENE ──────
+function drawScene(){
+  if(!cvs){cvs=document.getElementById('simCanvas');if(!cvs)return;}
+  if(!ctx)ctx=cvs.getContext('2d');
+  ctx.clearRect(0,0,W,H_cvs);
+
+  const sc=getScale();
+  const groundY=H_cvs*0.82;
+  const originX=60;
+
+  // ── Sky gradient — professional atmosphere ──
+  const sky=ctx.createLinearGradient(0,0,0,groundY);
+  sky.addColorStop(0,'#050d18');
+  sky.addColorStop(0.4,'#0a1a30');
+  sky.addColorStop(0.8,'#0d2545');
+  sky.addColorStop(1,'#1a3a55');
+  ctx.fillStyle=sky;ctx.fillRect(0,0,W,groundY);
+  // Subtle horizon glow
+  const horizonGlow=ctx.createLinearGradient(0,groundY-60,0,groundY);
+  horizonGlow.addColorStop(0,'transparent');
+  horizonGlow.addColorStop(1,'rgba(74,222,128,0.06)');
+  ctx.fillStyle=horizonGlow;ctx.fillRect(0,groundY-60,W,60);
+  // Stars
+  for(let i=0;i<60;i++){
+    const sx=(i*137+17)%W, sy=(i*73+11)%(groundY*0.75);
+    const br=i%5===0?0.7:i%3===0?0.4:0.25;
+    ctx.fillStyle=`rgba(255,255,255,${br})`;
+    ctx.fillRect(sx,sy,i%7===0?1.5:1,i%7===0?1.5:1);
+  }
+
+  // ── Ground — textured professional ──
+  const grd=ctx.createLinearGradient(0,groundY,0,H_cvs);
+  grd.addColorStop(0,'#1a4a1a');grd.addColorStop(0.3,'#133a13');grd.addColorStop(1,'#081808');
+  ctx.fillStyle=grd;ctx.fillRect(0,groundY,W,H_cvs-groundY);
+  // Ground grid lines for depth
+  ctx.strokeStyle='rgba(74,222,128,0.06)';ctx.lineWidth=1;
+  for(let gy=groundY+12;gy<H_cvs;gy+=12){
+    ctx.beginPath();ctx.moveTo(0,gy);ctx.lineTo(W,gy);ctx.stroke();
+  }
+  // ── Ground line ──
+  ctx.strokeStyle='rgba(74,222,128,0.8)';ctx.lineWidth=2;
+  ctx.shadowColor='rgba(74,222,128,0.5)';ctx.shadowBlur=6;
+  ctx.beginPath();ctx.moveTo(0,groundY);ctx.lineTo(W,groundY);ctx.stroke();
+  ctx.shadowBlur=0;
+
+  // ── SCALE RULER ──
+  if(showSkala){
+    const rad=simCfg.angle*Math.PI/180;
+    const Rth=simCfg.v0*simCfg.v0*Math.sin(2*rad)/G;
+    // Nice tick interval
+    const niceIntervals=[1,2,5,10,20,25,50,100];
+    const approxTicks=5;
+    const rawInterval=Rth/approxTicks;
+    let tickInterval=niceIntervals.find(n=>n>=rawInterval)||100;
+    // Draw ticks along ground
+    ctx.strokeStyle='#86efac';ctx.lineWidth=1.5;
+    ctx.fillStyle='#bbf7d0';ctx.font='bold 12px JetBrains Mono,monospace';ctx.textAlign='center';
+    for(let m=0;m<=Rth+tickInterval;m+=tickInterval){
+      const cx=w2c(m,0).x;
+      if(cx>W-10)break;
+      ctx.beginPath();ctx.moveTo(cx,groundY);ctx.lineTo(cx,groundY+10);ctx.stroke();
+      ctx.fillText(m+'m',cx,groundY+20);
+    }
+    // Ruler line
+    ctx.strokeStyle='rgba(74,222,128,0.35)';ctx.lineWidth=1;ctx.setLineDash([3,5]);
+    ctx.beginPath();ctx.moveTo(originX,groundY+1);ctx.lineTo(w2c(Rth,0).x+20,groundY+1);ctx.stroke();
+    ctx.setLineDash([]);
+    // Label "Skala Jarak"
+    ctx.fillStyle='rgba(74,222,128,0.7)';ctx.font='11px Nunito,sans-serif';ctx.textAlign='left';
+    ctx.fillText('Skala Jarak (m)',originX,groundY+30);
+  }
+
+  // ── Theoretical parabola (dashed) ──
+  const rad=simCfg.angle*Math.PI/180;
+  const Rth=simCfg.v0*simCfg.v0*Math.sin(2*rad)/G;
+  ctx.strokeStyle='rgba(74,222,128,0.25)';ctx.lineWidth=1.5;ctx.setLineDash([4,7]);
+  ctx.beginPath();let firstPt=true;
+  for(let tx=0;tx<=Rth*1.02;tx+=Rth/120){
+    const ty=tx*Math.tan(rad)-G*tx*tx/(2*simCfg.v0*simCfg.v0*Math.cos(rad)*Math.cos(rad));
+    if(ty<-0.5)break;
+    const p=w2c(tx,Math.max(0,ty));
+    if(firstPt){ctx.moveTo(p.x,p.y);firstPt=false;}else ctx.lineTo(p.x,p.y);
+  }
+  ctx.stroke();ctx.setLineDash([]);
+
+  // ── Previous Trails (persistent) ──
+  allTrails.forEach(t=>{
+    if(t.trail.length>1){
+      ctx.strokeStyle=t.color||'rgba(251,191,36,0.3)';ctx.lineWidth=1.5;ctx.shadowBlur=0;
+      ctx.beginPath();
+      t.trail.forEach((pt,i)=>{const p=w2c(pt.x,pt.y);if(i===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);});
+      ctx.stroke();
+    }
+  });
+  // ── Previous Landing Markers ──
+  allLandings.forEach((ld,idx)=>{
+    const lp=w2c(ld.r,0);
+    ctx.fillStyle='rgba(239,68,68,0.5)';ctx.shadowColor='rgba(239,68,68,0.3)';ctx.shadowBlur=5;
+    ctx.beginPath();ctx.arc(lp.x,lp.y,4,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+    ctx.fillStyle='rgba(255,255,255,0.7)';ctx.font='bold 8px JetBrains Mono,monospace';ctx.textAlign='center';
+    ctx.fillText('R='+ld.r.toFixed(1)+'m',lp.x,lp.y-12);
+  });
+  // ── Current Trail ──
+  if(pd.trail.length>1){
+    ctx.strokeStyle='#fbbf24';ctx.lineWidth=2;ctx.shadowColor='#fbbf24';ctx.shadowBlur=5;
+    ctx.beginPath();
+    pd.trail.forEach((pt,i)=>{const p=w2c(pt.x,pt.y);if(i===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);});
+    ctx.stroke();ctx.shadowBlur=0;
+  }
+
+  // ── CANNON (meriam) ──
+  const cp=w2c(0,0);
+  const cannonX=cp.x, cannonY=cp.y;
+  const barrelL=34, barrelW=7;
+  const negRad=-rad;
+
+  // Wheels
+  ctx.fillStyle='#374151';
+  ctx.beginPath();ctx.arc(cannonX-10,cannonY,9,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.arc(cannonX+6,cannonY,9,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='#6b7280';ctx.lineWidth=2;
+  ctx.beginPath();ctx.arc(cannonX-10,cannonY,9,0,Math.PI*2);ctx.stroke();
+  ctx.beginPath();ctx.arc(cannonX+6,cannonY,9,0,Math.PI*2);ctx.stroke();
+  // Spokes
+  for(let i=0;i<4;i++){const a=i*Math.PI/2;ctx.beginPath();ctx.moveTo(cannonX-10,cannonY);ctx.lineTo(cannonX-10+7*Math.cos(a),cannonY+7*Math.sin(a));ctx.stroke();}
+
+  // Barrel base (body)
+  ctx.fillStyle='#4b5563';
+  ctx.beginPath();ctx.arc(cannonX,cannonY-6,11,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='#6b7280';ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.arc(cannonX,cannonY-6,11,0,Math.PI*2);ctx.stroke();
+
+  // Barrel (rotating with angle)
+  ctx.save();ctx.translate(cannonX,cannonY-6);ctx.rotate(negRad);
+  // Barrel body
+  ctx.fillStyle='#1f2937';
+  ctx.beginPath();ctx.roundRect(-4,-barrelW/2,barrelL,barrelW,3);ctx.fill();
+  // Barrel rings
+  ctx.fillStyle='#374151';
+  ctx.fillRect(8,-barrelW/2-1,5,barrelW+2);
+  ctx.fillRect(18,-barrelW/2-1,4,barrelW+2);
+  // Muzzle
+  ctx.fillStyle='#111827';
+  ctx.beginPath();ctx.roundRect(barrelL-4,-barrelW/2-1,8,barrelW+2,2);ctx.fill();
+  ctx.restore();
+
+  // Angle arc with glow
+  ctx.strokeStyle='rgba(74,222,128,0.5)';ctx.lineWidth=1.5;
+  ctx.shadowColor='rgba(74,222,128,0.4)';ctx.shadowBlur=4;
+  ctx.beginPath();ctx.arc(cannonX,cannonY-6,26,negRad,0,true);ctx.stroke();
+  ctx.shadowBlur=0;
+  // Angle label with background pill
+  const angleText=simCfg.angle+'°';
+  ctx.font='bold 14px JetBrains Mono,monospace';
+  const atw=ctx.measureText(angleText).width;
+  ctx.fillStyle='rgba(8,18,32,0.75)';
+  if(ctx.roundRect)ctx.roundRect(cannonX+20,cannonY-27,atw+10,18,4);else ctx.rect(cannonX+20,cannonY-27,atw+10,18);
+  ctx.fill();
+  ctx.fillStyle='#4ade80';
+  ctx.textAlign='left';ctx.textBaseline='middle';
+  ctx.fillText(angleText,cannonX+25,cannonY-18);
+  ctx.textBaseline='alphabetic';
+
+  // ── PROJECTILE (if in flight) ──
+  if(!pd.landed && pd.t>0){
+    const proj=PROJ[simCfg.type];
+    const pp=w2c(pd.x,pd.y);
+    // Shadow
+    ctx.fillStyle='rgba(0,0,0,0.25)';
+    const shadowY=w2c(pd.x,0).y;
+    ctx.beginPath();ctx.ellipse(pp.x,shadowY,proj.r*0.9,3,0,0,Math.PI*2);ctx.fill();
+    // Draw emoji projectile
+    ctx.save();
+    ctx.font=`${proj.r*2.2}px serif`;
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText(proj.emoji,pp.x,pp.y);
+    ctx.restore();
+
+
+    // ── VECTORS ──
+    const vscale=sc*0.8; // visual scale for vectors
+
+    // Velocity resultant (yellow) – full v direction
+    if(showVektor){
+      const v=Math.sqrt(pd.vx*pd.vx+pd.vy*pd.vy);
+      if(v>0.1){
+        const ang=Math.atan2(pd.vy,pd.vx);
+        drawArrow(ctx,pp.x,pp.y,pp.x+pd.vx*vscale*0.35,pp.y-pd.vy*vscale*0.35,'#f59e0b',2.5,'v');
+      }
+    }
+    // vx (blue) – horizontal
+    if(showVx&&Math.abs(pd.vx)>0.05){
+      drawArrow(ctx,pp.x,pp.y,pp.x+pd.vx*vscale*0.35,pp.y,'#3b82f6',2,'vₓ');
+    }
+    // vy (red) – vertical
+    if(showVy&&Math.abs(pd.vy)>0.05){
+      drawArrow(ctx,pp.x,pp.y,pp.x,pp.y-pd.vy*vscale*0.35,'#ef4444',2,'vᵧ');
+    }
+  }
+
+  // ── LANDING MARKER (exact, no movement after landing) ──
+  if(pd.landed&&pd.maxR>0){
+    const lp=w2c(pd.maxR,0);
+    // Stake
+    ctx.strokeStyle='#ef4444';ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(lp.x,lp.y);ctx.lineTo(lp.x,lp.y-18);ctx.stroke();
+    // Flag
+    ctx.fillStyle='#ef4444';ctx.beginPath();ctx.moveTo(lp.x,lp.y-18);ctx.lineTo(lp.x+14,lp.y-14);ctx.lineTo(lp.x,lp.y-10);ctx.fill();
+    // Dot
+    ctx.fillStyle='#ef4444';ctx.shadowColor='#ef4444';ctx.shadowBlur=10;
+    ctx.beginPath();ctx.arc(lp.x,lp.y,6,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(lp.x,lp.y,3,0,Math.PI*2);ctx.fill();
+    // Label
+    ctx.fillStyle='#fff';ctx.font='bold 13px JetBrains Mono,monospace';ctx.textAlign='center';
+    ctx.fillText('R='+pd.maxR.toFixed(1)+'m',lp.x,lp.y-24);
+  }
+
+  // ── HUD (top-left info) — professional style ──
+  // HUD background with glassmorphism effect
+  ctx.save();
+  ctx.fillStyle='rgba(8,18,32,0.82)';
+  if(ctx.roundRect)ctx.roundRect(8,8,210,95,8);else ctx.rect(8,8,210,95);
+  ctx.fill();
+  // HUD top accent bar
+  ctx.fillStyle='rgba(74,222,128,0.6)';
+  if(ctx.roundRect)ctx.roundRect(8,8,190,3,8);else ctx.rect(8,8,190,3);
+  ctx.fill();
+  // HUD border
+  ctx.strokeStyle='rgba(74,222,128,0.25)';ctx.lineWidth=1;
+  if(ctx.roundRect)ctx.roundRect(8,8,210,95,8);else ctx.rect(8,8,210,95);
+  ctx.stroke();
+  ctx.restore();
+  // HUD text
+  ctx.fillStyle='#4ade80';ctx.font='bold 13px JetBrains Mono,monospace';ctx.textAlign='left';
+  ctx.fillText('v₀ = '+simCfg.v0+' m/s    θ = '+simCfg.angle+'°',16,28);
+  ctx.fillStyle='rgba(163,196,188,0.9)';ctx.font='11.5px JetBrains Mono,monospace';
+  ctx.fillText('x = '+(pd.x||0).toFixed(2)+' m    y = '+(pd.y||0).toFixed(2)+' m',16,43);
+  ctx.fillText('vₓ= '+(simCfg.v0*Math.cos(simCfg.angle*Math.PI/180)).toFixed(2)+' m/s  vᵧ= '+pd.vy.toFixed(2)+' m/s',16,58);
+  ctx.fillText('t  = '+(pd.t||0).toFixed(3)+' s',16,73);
+  if(pd.landed){
+    ctx.fillStyle='#fbbf24';ctx.font='bold 12px JetBrains Mono,monospace';
+    ctx.fillText('R='+pd.maxR.toFixed(2)+'m  H='+pd.maxH.toFixed(2)+'m',16,88);
+  }else if(pd.t>0){
+    ctx.fillStyle='rgba(163,196,188,0.9)';ctx.font='11.5px JetBrains Mono,monospace';
+    const spd=Math.sqrt(pd.vx*pd.vx+pd.vy*pd.vy);
+    ctx.fillText('v  = '+spd.toFixed(2)+' m/s',16,88);
+  }
+}
+
+// Draw arrow helper
+function drawArrow(ctx,x1,y1,x2,y2,color,lw,label){
+  const dx=x2-x1,dy=y2-y1;
+  const len=Math.sqrt(dx*dx+dy*dy);
+  if(len<5)return;
+  const angle=Math.atan2(dy,dx);
+  const hw=8,hl=12;
+  ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=lw;
+  // Line
+  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+  // Arrowhead
+  ctx.save();ctx.translate(x2,y2);ctx.rotate(angle);
+  ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(-hl,-hw/2);ctx.lineTo(-hl,hw/2);ctx.closePath();ctx.fill();
+  ctx.restore();
+  // Label
+  if(label&&len>20){
+    ctx.fillStyle=color;ctx.font='bold 12px Nunito,sans-serif';ctx.textAlign='center';
+    const mx=(x1+x2)/2,my=(y1+y2)/2;
+    ctx.fillText(label,mx+8*Math.sin(angle),my-8*Math.cos(angle));
+  }
+}
+
+// ── FIRE ──
+function tembakProyektil(){
+  if(simState.running&&!simState.paused)return;
+  playSound(document.getElementById('sndTembak'));
+  // Save previous trail if any
+  if(pd.trail.length>1){
+    const trailColors=['rgba(251,191,36,0.4)','rgba(99,102,241,0.4)','rgba(236,72,153,0.4)','rgba(20,184,166,0.4)','rgba(245,158,11,0.35)'];
+    const tc=trailColors[allTrails.length % trailColors.length];
+    allTrails.push({trail:[...pd.trail],color:tc});
+  }
+  if(pd.landed&&pd.maxR>0){allLandings.push({r:pd.maxR,h:pd.maxH,t:pd.totalT,angle:simCfg.angle,v0:simCfg.v0});}
+  pd={x:0,y:0,t:0,trail:[],landed:false,maxH:0,maxR:0,totalT:0};
+  const rad=simCfg.angle*Math.PI/180;
+  pd.vx=simCfg.v0*Math.cos(rad);
+  pd.vy=simCfg.v0*Math.sin(rad);
+  simState.running=true;simState.paused=false;lastT=null;
+  if(animId)cancelAnimationFrame(animId);
+  animId=requestAnimationFrame(loop);
+  document.getElementById('btnTembak').disabled=true;
+  setTimeout(()=>document.getElementById('btnTembak').disabled=false,400);
+}
+
+function loop(ts){
+  if(!simState.running||simState.paused)return;
+  if(!lastT){lastT=ts;}
+  const elapsed=(ts-lastT)/1000;
+  lastT=ts;
+  const dt=Math.min(elapsed,0.05)*(slowMode?0.18:1);
+
+  if(!pd.landed){
+    pd.vy-=G*dt;
+    pd.x+=pd.vx*dt;
+    pd.y+=pd.vy*dt;
+    pd.t+=dt;
+    if(pd.y>pd.maxH)pd.maxH=pd.y;
+    // Trail – sample every ~4px movement
+    const last=pd.trail[pd.trail.length-1];
+    const dist=last?Math.hypot(pd.x-last.x,pd.y-last.y):99;
+    if(dist>0.2)pd.trail.push({x:pd.x,y:pd.y,vx:pd.vx,vy:pd.vy});
+    if(pd.trail.length>800)pd.trail.shift();
+
+    // Check landing (y ≤ 0 after launch)
+    if(pd.y<=0&&pd.t>0.08){
+      // Fix exact landing position – do NOT overshoot
+      pd.y=0;
+      pd.maxR=pd.x;
+      pd.totalT=pd.t;
+      pd.landed=true;
+      simState.running=false;
+      updateStats();
+      playSound(document.getElementById('sndLanding'));
+      showToast('✅ Proyektil jatuh! R = '+pd.maxR.toFixed(2)+' m');
+      // update live labels with final values
+      updLiveLabels();
+    }else{
+      updLiveLabels();
+    }
+  }
+  drawScene();
+  if(!pd.landed)animId=requestAnimationFrame(loop);
+}
+
+function updLiveLabels(){
+  const g=id=>document.getElementById(id);
+  const rad=simCfg.angle*Math.PI/180;
+  // vₓ = v₀·cos(θ) — konstan sepanjang gerak (tidak berubah)
+  g('sim-vx-lbl').textContent=(simCfg.v0*Math.cos(rad)).toFixed(2);
+  // vᵧ berubah: positif saat naik, 0 di puncak, negatif saat turun
+  g('sim-vy-lbl').textContent=pd.vy.toFixed(2);
+  if(pd.landed){
+    g('sim-range-lbl').textContent=pd.maxR.toFixed(2);
+    g('sim-height-lbl').textContent=pd.maxH.toFixed(2);
+    g('sim-time-lbl').textContent=pd.totalT.toFixed(2);
+  }else{
+    g('sim-height-lbl').textContent=(pd.y||0).toFixed(2);
+    g('sim-time-lbl').textContent=(pd.t||0).toFixed(2);
+  }
+}
+
+function updateStats(){
+  const g=id=>document.getElementById(id);
+  const rad=simCfg.angle*Math.PI/180;
+  const vx_const=simCfg.v0*Math.cos(rad);  // vₓ = v₀·cos(θ) — konstan, ≠ vᵧ kecuali θ=45°
+  const vy_init=simCfg.v0*Math.sin(rad);   // vᵧ₀ = v₀·sin(θ) — nilai awal positif
+  g('st-r').textContent=pd.maxR.toFixed(2);
+  g('st-h').textContent=pd.maxH.toFixed(2);
+  g('st-t').textContent=pd.totalT.toFixed(2);
+  g('st-vx').textContent=vx_const.toFixed(2);  // vₓ konstan (berbeda dg vᵧ kecuali θ=45°)
+  g('st-vy').textContent=vy_init.toFixed(2);   // vᵧ awal (saat t=0)
+  g('sim-range-lbl').textContent=pd.maxR.toFixed(2);
+  g('sim-height-lbl').textContent=pd.maxH.toFixed(2);
+  g('sim-time-lbl').textContent=pd.totalT.toFixed(2);
+}
+
+let paused=false;
+function togglePause(){
+  paused=!paused;simState.paused=paused;
+  const b=document.getElementById('btnPause');
+  if(paused){b.textContent='▶ Lanjutkan';b.className='btn btn-green';}
+  else{b.textContent='⏸ Pause';b.className='btn btn-stop';if(simState.running){lastT=null;animId=requestAnimationFrame(loop);}}
+}
+
+function resetSim(){
+  simState.running=false;simState.paused=false;paused=false;
+  if(animId)cancelAnimationFrame(animId);
+  pd={x:0,y:0,vx:0,vy:0,t:0,trail:[],landed:false,maxH:0,maxR:0,totalT:0};
+  allTrails=[];allLandings=[];
+  document.getElementById('btnPause').textContent='⏸ Pause';
+  document.getElementById('btnPause').className='btn btn-stop';
+  ['st-r','st-h','st-t','st-vx','st-vy'].forEach(id=>{const e=document.getElementById(id);if(e)e.textContent='–';});
+  ['sim-range-lbl','sim-height-lbl','sim-time-lbl','sim-vx-lbl','sim-vy-lbl'].forEach(id=>{const e=document.getElementById(id);if(e)e.textContent='–';});
+  drawScene();
+}
+
+// ── AMBIL DATA ──
+function ambilData(){
+  if(!pd.landed||pd.maxR===0){showToast('⚠️ Tembakkan proyektil terlebih dahulu!');return;}
+  const baris=document.getElementById('lkpdBaris').value;
+  const f=id=>document.getElementById(id);
+  if(f(baris+'-r'))f(baris+'-r').value=pd.maxR.toFixed(2);
+  if(f(baris+'-h'))f(baris+'-h').value=pd.maxH.toFixed(2);
+  if(f(baris+'-t'))f(baris+'-t').value=pd.totalT.toFixed(2);
+  showToast('✅ Data disimpan ke LKPD '+baris.toUpperCase()+'!');
+  playSound(document.getElementById('sndLanding'));
+}
+
+function showToast(msg){
+  const t=document.getElementById('ambilToast');t.textContent=msg;t.style.display='block';t.style.opacity='1';
+  setTimeout(()=>{t.style.opacity='0';setTimeout(()=>t.style.display='none',400);},2600);
+}
+
+// ====== LKPD ======
+function hitungTeori(prefix){
+  const g=9.8;
+  ['1','2','3'].forEach(n=>{
+    const p=prefix+n;
+    const theta=parseFloat(document.getElementById(p+'-theta').value||0);
+    const v0=parseFloat(document.getElementById(p+'-v0').value||0);
+    if(!isNaN(theta)&&v0>0){
+      const rad=theta*Math.PI/180;
+      document.getElementById(p+'-rteori').value=(v0*v0*Math.sin(2*rad)/g).toFixed(2);
+      document.getElementById(p+'-hteori').value=((v0*Math.sin(rad))*(v0*Math.sin(rad))/(2*g)).toFixed(2);
+    }
+  });
+  showToast('✅ Nilai teoritis dihitung otomatis!');
+}
+
+function resetLKPD(){
+  if(!confirm('Reset semua data LKPD? Tindakan ini tidak dapat dibatalkan.'))return;
+  // Clear identity
+  ['lkpd-nama','lkpd-kelas','lkpd-guru'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('lkpd-tanggal').value=new Date().toISOString().split('T')[0];
+  // Clear table rows
+  ['s1','s2','s3','v1','v2','v3'].forEach(p=>{
+    ['r','h','t','rteori','hteori'].forEach(f=>{
+      const el=document.getElementById(p+'-f'.replace('f',f));
+      // build exact id:
+      const el2=document.getElementById(p+'-'+f);
+      if(el2){if(el2.readOnly||el2.hasAttribute('readonly')){el2.value='';}else{el2.value='';}}
+    });
+  });
+  // Clear textareas
+  ['lkpd-analisis-sudut','lkpd-analisis-v0','lkpd-kesimpulan'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});
+  showToast('🗑️ LKPD berhasil direset!');
+}
+
+function downloadExcel(){
+  const wb=XLSX.utils.book_new();
+  const nm=document.getElementById('lkpd-nama').value||'Siswa';
+  const ws1=XLSX.utils.aoa_to_sheet([['Nama',nm],['Kelas',document.getElementById('lkpd-kelas').value||'-'],['Tanggal',document.getElementById('lkpd-tanggal').value||'-'],['Guru',document.getElementById('lkpd-guru').value||'-']]);
+  XLSX.utils.book_append_sheet(wb,ws1,'Identitas');
+  const hdr=[['No','θ(°)','v₀(m/s)','R sim(m)','H sim(m)','t(s)','R teori(m)','H teori(m)']];
+  const d1=hdr.concat(['1','2','3'].map(n=>[n,...['theta','v0','r','h','t','rteori','hteori'].map(f=>document.getElementById('s'+n+'-'+f).value||'')]));
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(d1),'Tabel Sudut');
+  const d2=hdr.concat(['1','2','3'].map(n=>[n,...['theta','v0','r','h','t','rteori','hteori'].map(f=>document.getElementById('v'+n+'-'+f).value||'')]));
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(d2),'Tabel Kecepatan');
+  XLSX.writeFile(wb,'LKPD_Gerak_Parabola_'+nm.replace(/\s+/g,'_')+'.xlsx');
+}
+
+function downloadPDF(){
+  const{jsPDF}=window.jspdf;const doc=new jsPDF();
+  const nm=document.getElementById('lkpd-nama').value||'Siswa';
+  doc.setFontSize(14);doc.setFont('helvetica','bold');doc.text('LKPD – Lab Virtual Gerak Parabola',14,15);
+  doc.setFontSize(10);doc.setFont('helvetica','normal');
+  doc.text('Nama: '+nm+' | Kelas: '+(document.getElementById('lkpd-kelas').value||'-'),14,23);
+  doc.text('Tanggal: '+(document.getElementById('lkpd-tanggal').value||'-')+' | Guru: '+(document.getElementById('lkpd-guru').value||'-'),14,30);
+  doc.setFont('helvetica','bold');doc.text('Tabel 1: Pengaruh Sudut Elevasi',14,40);
+  doc.autoTable({startY:43,head:[['No','θ(°)','v₀(m/s)','R sim(m)','H sim(m)','t(s)','R teori(m)','H teori(m)']],
+    body:['1','2','3'].map(n=>[n,...['theta','v0','r','h','t','rteori','hteori'].map(f=>document.getElementById('s'+n+'-'+f).value||'')]),
+    theme:'grid',styles:{fontSize:9},headStyles:{fillColor:[21,128,61]},margin:{left:14,right:14}});
+  let y=doc.lastAutoTable.finalY+8;
+  doc.setFont('helvetica','bold');doc.text('Tabel 2: Pengaruh Kecepatan Awal',14,y);
+  doc.autoTable({startY:y+3,head:[['No','θ(°)','v₀(m/s)','R sim(m)','H sim(m)','t(s)','R teori(m)','H teori(m)']],
+    body:['1','2','3'].map(n=>[n,...['theta','v0','r','h','t','rteori','hteori'].map(f=>document.getElementById('v'+n+'-'+f).value||'')]),
+    theme:'grid',styles:{fontSize:9},headStyles:{fillColor:[21,128,61]},margin:{left:14,right:14}});
+  y=doc.lastAutoTable.finalY+8;
+  doc.setFont('helvetica','bold');doc.text('Kesimpulan:',14,y);y+=6;
+  doc.setFont('helvetica','normal');doc.setFontSize(9);
+  const lines=doc.splitTextToSize(document.getElementById('lkpd-kesimpulan').value||'-',180);
+  doc.text(lines,14,y);
+  doc.save('LKPD_Gerak_Parabola_'+nm.replace(/\s+/g,'_')+'.pdf');
+}
+
+// ====== QUIZ ======
+const quizData=[
+  {q:'Gerak parabola merupakan perpaduan dari dua jenis gerak, yaitu…',type:'mc',opts:[
+    'GLB arah-x dan GLBB arah-y',
+    'GLBB arah-x dan GLB arah-y',
+    'GLBB arah-x dan GLBB arah-y',
+    'GLB arah-x dan GLB arah-y',
+    'GLB arah-x dan GLB arah-y dengan percepatan konstan'
+  ],ans:0,fb:'Gerak parabola = GLB pada sumbu-x (vₓ konstan, tidak ada gaya horizontal) + GLBB pada sumbu-y (percepatan gravitasi g ke bawah). Kunci: sumbu-x tidak ada gaya, sumbu-y ada gravitasi.'},
+
+  {q:'Jangkauan horizontal R sebuah proyektil dinyatakan dengan rumus…',type:'mc',opts:[
+    'R = v₀²·sin θ / g',
+    'R = v₀²·sin 2θ / g',
+    'R = v₀·sin θ / g²',
+    'R = v₀²/ (2g)',
+    'R = 2v₀²·cos θ / g'
+  ],ans:1,fb:'R = v₀²·sin(2θ)/g. Diperoleh dari substitusi t_total = 2v₀sinθ/g ke x = v₀cosθ·t. Ingat: sin(2θ) = 2·sinθ·cosθ, sehingga R = v₀²·2sinθcosθ/g.'},
+
+  {q:'Pada sudut berapakah jangkauan gerak parabola mencapai nilai maksimum?',type:'mc',opts:[
+    '30°',
+    '60°',
+    '45°',
+    '90°',
+    '75°'
+  ],ans:2,fb:'R maks pada θ=45° karena sin(2×45°)=sin(90°)=1, nilai maksimum fungsi sinus. Untuk θ=90°, sin(180°)=0 sehingga R=0 (benda lurus ke atas). Sudut θ=75° memberi R sama dengan θ=15°.'},
+
+  {q:'Pasangan sudut yang menghasilkan jangkauan SAMA (v₀ sama) adalah…',type:'mc',opts:[
+    '20° dan 70°',
+    '45° dan 90°',
+    '30° dan 45°',
+    '15° dan 60°',
+    '25° dan 55°'
+  ],ans:0,fb:'Pasangan θ₁+θ₂=90° menghasilkan R sama. 20°+70°=90° ✓. 25°+55°=80° ✗. Syarat: sin(2θ₁)=sin(2θ₂), ini terjadi saat 2θ₁+2θ₂=180°, yaitu θ₁+θ₂=90°.'},
+
+  {q:'Jika kecepatan awal digandakan dengan sudut tetap, jangkauan menjadi…',type:'mc',opts:[
+    '2 kali semula',
+    '3 kali semula',
+    '4 kali semula',
+    '√2 kali semula',
+    '8 kali semula'
+  ],ans:2,fb:'R = v₀²·sin(2θ)/g. Karena R ∝ v₀², jika v₀ → 2v₀ maka R → (2v₀)²/v₀² × R = 4R. Jangkauan menjadi 4 kali lipat. Ini mengapa kecepatan awal sangat berpengaruh!'},
+
+  {q:'Tinggi maksimum H yang dicapai proyektil adalah…',type:'mc',opts:[
+    'H = v₀·sinθ / g',
+    'H = (v₀·sinθ)² / (2g)',
+    'H = v₀²·sin(2θ) / g',
+    'H = v₀·cosθ / (2g)',
+    'H = v₀² / (2g·sinθ)'
+  ],ans:1,fb:'H = (v₀sinθ)²/(2g). Di puncak vᵧ=0, gunakan vᵧ²=v₀ᵧ²−2gH → 0=v₀ᵧ²−2gH → H=v₀ᵧ²/(2g)=(v₀sinθ)²/(2g). Perhatikan: v₀sinθ adalah komponen vertikal awal.'},
+
+  {q:'Pada PUNCAK lintasan parabola, manakah pernyataan yang BENAR?',type:'mc',opts:[
+    'Kecepatan total benda = nol',
+    'Kecepatan vertikal vᵧ = nol, kecepatan horizontal vₓ ≠ 0',
+    'Kecepatan horizontal vₓ = nol, kecepatan vertikal vᵧ ≠ 0',
+    'Percepatan gravitasi g = nol di puncak',
+    'Kecepatan total benda sama dengan v₀sinθ'
+  ],ans:1,fb:'Di puncak, hanya vᵧ=0 (komponen vertikal berhenti sesaat). Komponen horizontal vₓ=v₀cosθ tetap KONSTAN sepanjang gerak. Kecepatan total di puncak = vₓ = v₀cosθ ≠ 0. Gravitasi g selalu ada!'},
+
+  {q:'Waktu total gerak parabola (dari peluncuran hingga mendarat) adalah…',type:'mc',opts:[
+    't = v₀sinθ / g',
+    't = v₀cosθ / g',
+    't = 2v₀sinθ / g',
+    't = v₀ / g',
+    't = v₀sinθ / (2g)'
+  ],ans:2,fb:'t_total = 2v₀sinθ/g = 2 × t_puncak. Waktu naik = waktu turun = v₀sinθ/g (simetris karena gravitasi konstan). Ingat: t_puncak = v₀sinθ/g (saat vᵧ=0).'},
+
+  {q:'Di planet dengan gravitasi LEBIH BESAR, jangkauan proyektil (v₀ dan θ sama) akan…',type:'mc',opts:[
+    'Lebih besar, karena gaya lebih kuat',
+    'Tetap sama, tidak terpengaruh planet',
+    'Lebih kecil, karena benda ditarik lebih cepat',
+    'Tidak bisa ditentukan tanpa data massa',
+    'Lebih besar, karena waktu terbang bertambah'
+  ],ans:2,fb:'R = v₀²sin(2θ)/g. R berbanding TERBALIK dengan g (R ∝ 1/g). Gravitasi lebih besar → benda ditarik ke bawah lebih cepat → waktu terbang lebih singkat → R lebih kecil. Di Bulan (g kecil), R jauh lebih besar!'},
+
+  {q:'Komponen kecepatan HORIZONTAL (vₓ) selama gerak parabola bersifat…',type:'mc',opts:[
+    'Bertambah karena ada percepatan ke depan',
+    'Berkurang karena ada hambatan gravitasi',
+    'Konstan karena tidak ada gaya horizontal',
+    'Berubah-ubah mengikuti bentuk lintasan',
+    'Nol di puncak lintasan'
+  ],ans:2,fb:'vₓ = v₀cosθ = KONSTAN sepanjang gerak. Tidak ada gaya horizontal (hambatan udara diabaikan), maka tidak ada percepatan horizontal (aₓ=0). Hanya vᵧ yang berubah akibat gravitasi. Ini prinsip dasar gerak parabola!'}
+];
+let qCur=0,qAns=[],quizDone=false;
+function initQuiz(){quizDone=true;qAns=new Array(quizData.length).fill(null);const p=document.getElementById('qprog');p.innerHTML='';quizData.forEach((_,i)=>{const d=document.createElement('button');d.className='qprog-dot'+(i===0?' current':'');d.textContent=i+1;d.onclick=()=>renderQ(i);p.appendChild(d);});renderQ(0);}
+function renderQ(idx){
+  qCur=idx;const q=quizData[idx];const ans=qAns[idx];const done=ans!==null;
+  document.getElementById('qcard').innerHTML=`
+    <div class="qnum">SOAL ${idx+1} / ${quizData.length}</div>
+    <span class="qtype-badge 'badge-mc'">'Pilihan Ganda'</span>
+    <div class="qtext">${q.q}</div>
+    <ul class="opts">${q.opts.map((o,i)=>`<li class="opt${ans===i?' sel':''}${done&&i===q.ans?' correct':''}${done&&ans===i&&i!==q.ans?' wrong':''}" onclick="${done?'':'selOpt('+idx+','+i+')'}" style="${done?'cursor:default;':''}"><input type="radio" name="q${idx}" ${ans===i?'checked':''} ${done?'disabled':''}>${o}</li>`).join('')}</ul>
+    <div class="qfb${done?' on':''}${done?(ans===q.ans?' ok':' bad'):''}">${q.fb}</div>`;
+  document.querySelectorAll('.qprog-dot').forEach((d,i)=>{d.className='qprog-dot'+(i===idx?' current':(qAns[i]!==null?' answered':''));});
+  const foot=document.getElementById('qfoot');foot.innerHTML='';
+  if(idx>0){const b=document.createElement('button');b.className='btn-qnav btn-prev';b.textContent='← Sebelum';b.onclick=()=>renderQ(idx-1);foot.appendChild(b);}
+  const ctr=document.createElement('span');ctr.className='qcounter';ctr.textContent=`${qAns.filter(a=>a!==null).length}/${quizData.length}`;foot.appendChild(ctr);
+  if(idx<quizData.length-1){const b=document.createElement('button');b.className='btn-qnav btn-next';b.textContent='Lanjut →';b.onclick=()=>renderQ(idx+1);foot.appendChild(b);}
+  if(qAns.every(a=>a!==null)){const b=document.createElement('button');b.className='btn-qnav btn-submit-q';b.textContent='🏁 Lihat Skor';b.onclick=showScore;foot.appendChild(b);}
+}
+function selOpt(qi,oi){if(qAns[qi]!==null)return;qAns[qi]=oi;playSound(oi===quizData[qi].ans?'sndBenar':'sndSalah');renderQ(qi);}
+function resetQuiz(){qAns=new Array(quizData.length).fill(null);renderQ(0);}
+function showScore(){
+  const sc=qAns.filter((a,i)=>a===quizData[i].ans).length;
+  const pct=Math.round(sc/quizData.length*100);
+  document.getElementById('scoreBig').textContent=sc;
+  document.getElementById('scorePct').textContent='/ '+quizData.length+' soal benar';
+  document.getElementById('scoreSub').textContent='Nilai: '+pct+'%';
+  const grade=pct>=90?'A – Sangat Baik 🌟':pct>=75?'B – Baik 👍':pct>=60?'C – Cukup 🙂':pct>=45?'D – Kurang 😐':'E – Perlu Belajar Lagi 📖';
+  const el=document.getElementById('scoreGrade');el.textContent=grade;el.style.color=pct>=75?'#15803d':pct>=60?'#ea580c':'#dc2626';
+  document.getElementById('scoreOverlay').classList.add('on');
+  if(pct===100)playSound(document.getElementById('sndBerhasil'));
+}
+
+// ====== INIT ======
+window.addEventListener('load',()=>{
+  // Apply 16:9 scaling first
+  if(typeof scaleStage==='function') scaleStage();
+  initDrag();
+  buildSimControls();
+  buildStats();
+  setTimeout(()=>{resizeCvs();drawScene();},100);
+  document.getElementById('lkpd-tanggal').value=new Date().toISOString().split('T')[0];
+  // Sound button init — mulai ON, user bisa matikan sendiri
+  const btn=document.getElementById('btnMute');
+  if(btn){btn.textContent='🔊 Sound On';btn.className='btn btn-sound-on';}
+  globalSoundEnabled=true;
+});
+window.addEventListener('resize',()=>{setTimeout(()=>{resizeCvs();if(typeof drawScene==='function')drawScene();},50);});
+</script>
+</div><!-- /#stage -->
+
+<script>
+// ── 16:9 RESPONSIVE SCALING ENGINE ──
+// Reference: 1600×900px stage scaled to fit any screen
+(function(){
+  var STAGE_W = 1600, STAGE_H = 900;
+  var stage = null;
+
+  function scaleStage(){
+    if(!stage) stage = document.getElementById('stage');
+    if(!stage) return;
+    var vw = window.innerWidth;
+    var vh = window.innerHeight;
+    // Calculate scale to fit screen while keeping 16:9
+    var scaleX = vw / STAGE_W;
+    var scaleY = vh / STAGE_H;
+    var scale  = Math.min(scaleX, scaleY);
+    // Center the stage
+    var offsetX = Math.round((vw - STAGE_W * scale) / 2);
+    var offsetY = Math.round((vh - STAGE_H * scale) / 2);
+    stage.style.transform  = 'scale(' + scale + ')';
+    stage.style.transformOrigin = 'top left';
+    stage.style.position   = 'absolute';
+    stage.style.left       = offsetX + 'px';
+    stage.style.top        = offsetY + 'px';
+    stage.style.width      = STAGE_W + 'px';
+    stage.style.height     = STAGE_H + 'px';
+    // Resize canvas if simulation is visible
+    if(typeof resizeCvs === 'function'){
+      try { resizeCvs(); if(typeof drawScene==='function') drawScene(); } catch(e){}
+    }
+  }
+
+  // Run on load
+  if(document.readyState === 'loading'){
+    document.addEventListener('DOMContentLoaded', scaleStage);
+  } else {
+    scaleStage();
+  }
+  // Run on resize
+  window.addEventListener('resize', scaleStage);
+  window.addEventListener('orientationchange', function(){ setTimeout(scaleStage, 100); });
+  // Expose globally for manual call
+  window.scaleStage = scaleStage;
+})();
+</script>
+
+</body>
+</html>
